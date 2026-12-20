@@ -97,7 +97,7 @@ function Overview({ v, trips }) {
         <Card pad={false}><FleetMap vehicles={[v]} selectedId={v.id} height={220} legend={false} compact fit={v.live.at ? [v.live.at] : undefined} routes={v.live.trip ? [{ path: v.live.route.path, travelled: v.live.travelled }] : []} /></Card>
         <Card title="Black box" icon={Cpu} actions={v.device && <Link to="?tab=device">Details</Link>}>
           {v.device ? <KV compact items={[['Serial', <span className="mono">{v.device.serial}</span>], ['Model', v.device?.label], ['Connection', <DeviceSignal v={v} />], ['Firmware', v.device.firmware], ['Power', v.device.power === 'main' ? 'Vehicle power' : v.device.power === 'backup' ? <Badge tone="warning">Backup battery</Badge> : 'Unknown']]} />
-            : <Empty icon={Cpu} title="No black box installed" >Drivers cannot start trips with this truck, and there is no tracking or audio. Ask the Super Admin to install one.</Empty>}
+            : <Empty icon={Cpu} title="No black box installed" >Drivers cannot start trips with this truck, and there is no tracking or audio. Ask the Config team to install one.</Empty>}
         </Card>
         {v.device && (
           <Card title="Trip QR code" icon={QrCode} sub={`Printed on black box ${v.device.serial}`}>
@@ -246,7 +246,7 @@ function AudioTab({ v, recs }) {
           <Card title="Access audit trail" pad={false}>
             {audit.length === 0 ? <Empty title="No access yet" /> : audit.slice(0, 6).map((a) => (
               <div key={a.id} className="list-row" style={{ alignItems: 'flex-start' }}>
-                <div className="cell-stack grow"><b style={{ fontWeight: 600, fontSize: 12.5 }}>{AUDIT_LABEL[a.action]} <span className="mono subtle">{a.target}</span></b><span className="cell-sub"><AdminName id={a.who} /></span><span className="cell-sub">“{a.reason}”</span></div>
+                <div className="cell-stack grow"><b style={{ fontWeight: 600, fontSize: 12.5 }}>{AUDIT_LABEL[a.action]} <span className="mono subtle">{a.target}</span></b><span className="cell-sub"><AdminName id={a.who} /></span>{a.reason && <span className="cell-sub">“{a.reason}”</span>}</div>
                 <span className="subtle" style={{ fontSize: 11.5 }}>{ago(a.at)}</span>
               </div>
             ))}
@@ -319,7 +319,7 @@ function DeviceTab({ v }) {
   const d = v.device
   if (!d) return (
     <Card><Empty icon={Cpu} title={`No black box in ${v.plate}`} >
-      Without a box there is no tracking, no audio and no trip QR code, so drivers cannot start trips with this truck. Black boxes are installed by the Super Admin.
+      Without a box there is no tracking, no audio and no trip QR code, so drivers cannot start trips with this truck. Black boxes are installed by the Config team.
     </Empty></Card>
   )
   return (
@@ -332,7 +332,7 @@ function DeviceTab({ v }) {
             <KV items={[['Installed', fmtDate(d.installedAt)], ['Installed by', d.installedBy], ['Power source', d.power === 'main' ? 'Vehicle power' : d.power === 'backup' ? <Badge tone="warning">Backup battery</Badge> : 'Unknown'], ['Backup battery', d.backupBattery != null ? `${d.backupBattery}%` : <Unsupported text="No backup battery" />], ['Configuration', <Status map={CONFIG_STATE} value={d.configState.status} />], ['Tamper sensor', d.tamper ? <Badge tone="critical">Triggered</Badge> : <Badge tone="good">Sealed</Badge>]]} />
           </div>
           <div className="divider" style={{ margin: '14px 0' }} />
-          <span className="subtle" style={{ fontSize: 12.5 }}>Installing, replacing and configuring black boxes is done by the Super Admin.</span>
+          <span className="subtle" style={{ fontSize: 12.5 }}>Installing, replacing and configuring black boxes is done by the Config team.</span>
         </Card>
         <Card title="Capabilities of this black box" sub="Features depend on the installed model"><CapList v={v} /></Card>
       </div>

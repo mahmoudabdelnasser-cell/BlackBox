@@ -42,7 +42,7 @@ export default function Audit() {
             { key: 'who', header: 'User', sort: (a) => a.who, render: (a) => <AdminName id={a.who} /> },
             { key: 'action', header: 'Action', sort: (a) => a.action, render: (a) => <b style={{ fontWeight: 600 }}>{AUDIT_LABEL[a.action] || a.action}</b> },
             { key: 'target', header: 'Target', render: (a) => <div className="cell-stack"><span className="mono">{a.target}</span><span className="cell-sub">{a.kind}</span></div> },
-            { key: 'reason', header: 'Reason or detail', render: (a) => <span className="muted" style={{ whiteSpace: 'normal' }}>{a.reason}</span> },
+            { key: 'reason', header: 'Reason or detail', render: (a) => a.reason ? <span className="muted" style={{ whiteSpace: 'normal' }}>{a.reason}</span> : <span className="subtle">—</span> },
             { key: 'ip', header: 'IP address', render: (a) => <span className="mono subtle" style={{ fontSize: 12 }}>{a.ip}</span> },
           ]}
           empty={<Empty title="No entries match" />} />

@@ -103,13 +103,13 @@ export const ADMINS = [
   { id: 'ADM-02', name: 'Rania Mostafa', role: 'Safety Officer', initials: 'RM' },
   { id: 'ADM-03', name: 'Hany Shokry', role: 'Operations Supervisor', initials: 'HS' },
   { id: 'ADM-04', name: 'Dina Abdelrahman', role: 'Compliance Lead', initials: 'DA' },
-  { id: 'ADM-00', name: 'Tarek Zaher', role: 'Super Admin', initials: 'TZ' },
+  { id: 'ADM-00', name: 'Tarek Zaher', role: 'Config', initials: 'TZ' },
 ]
 export const SUPER_ADMIN = ADMINS.find((a) => a.id === 'ADM-00')
 
-// Console roles. Super Admin configures the system; the operator roles run day-to-day tracking.
+// Console roles. Config configures the system; the operator roles run day-to-day tracking.
 export const ROLES = {
-  super_admin: { label: 'Super Admin', area: 'Configuration console' },
+  super_admin: { label: 'Config', area: 'Configuration console' },
   fleet_manager: { label: 'Fleet Manager', area: 'Operator dashboard' },
   safety_officer: { label: 'Safety Officer', area: 'Operator dashboard' },
   ops_supervisor: { label: 'Operations Supervisor', area: 'Operator dashboard' },

@@ -10,8 +10,8 @@ import { Avatar, Badge, Button, KV, Modal, Field, Select, Status, Dot, Cond } fr
 import { startCabinAudio, stopCabinAudio } from './cabinAudio.js'
 import { MOTION, VEHICLE_STATUS, ago, fmtDur, fmtSec, fmtDateTime, num } from '../data/format.js'
 
-// Links stay inside the console in use: /admin (operator) or /super (Super Admin).
-export function useBase() { return useLocation().pathname.startsWith('/super') ? '/super' : '/admin' }
+// Links stay inside the console in use: /admin (operator) or /super (Config).
+export function useBase() { return useLocation().pathname.startsWith('/config') ? '/config' : '/admin' }
 
 export function VehicleCell({ v, sub }) {
   const base = useBase()
@@ -109,7 +109,7 @@ export function VehicleQuick({ v, onClose }) {
   )
 }
 
-// Authorized audio player — every play/download is audit-logged and needs a reason.
+// Audio player. Playing starts at once and is logged; downloading still needs a reason.
 export function AudioPlayer({ rec, compact }) {
   const { actions } = useFleet()
   const [playing, setPlaying] = useState(false)
@@ -138,20 +138,19 @@ export function AudioPlayer({ rec, compact }) {
     <>
       <div className="player" style={!available ? { opacity: 0.6 } : undefined}>
         <button className="play-btn" disabled={!available} aria-label={playing ? 'Pause' : 'Play'}
-          onClick={() => (unlocked ? setPlaying((p) => !p) : setGate('played'))}>
-          {playing ? <Pause size={16} weight="fill" /> : unlocked ? <Play size={16} weight="fill" /> : <Lock size={15} weight="fill" />}
+          onClick={() => { if (!unlocked) { actions.recordingAction(rec.id, 'played', ''); setUnlocked(true) } setPlaying((p) => !p) }}>
+          {playing ? <Pause size={16} weight="fill" /> : <Play size={16} weight="fill" />}
         </button>
-        <div className="wave" onClick={(e) => { if (!unlocked) return; const r = e.currentTarget.getBoundingClientRect(); setPos(Math.round(((e.clientX - r.left) / r.width) * rec.durationS)) }}>
+        <div className="wave" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPos(Math.round(((e.clientX - r.left) / r.width) * rec.durationS)) }}>
           {bars.map((h, i) => <i key={i} className={i / bars.length < pos / rec.durationS ? 'on' : ''} style={{ height: `${h * 100}%` }} />)}
         </div>
         <span className="tnum subtle" style={{ fontSize: 12, minWidth: 74, textAlign: 'end' }}>{fmtSec(pos)} / {fmtSec(rec.durationS)}</span>
         <Button size="sm" variant="ghost" icon={DownloadSimple} disabled={!available} onClick={() => setGate('downloaded')} aria-label="Download" />
       </div>
-      {!unlocked && available && <div className="hint" style={{ marginTop: 6, display: 'flex', gap: 6, alignItems: 'center' }}><Lock size={12} /> Playback is restricted. Your access is logged with a reason.</div>}
       <Modal open={!!gate} onClose={() => setGate(null)} icon={Lock} tone="warning"
-        title={gate === 'played' ? `Listen to ${rec.id}?` : `Download ${rec.id}?`}
+        title={`Download ${rec.id}?`}
         description="Audio recordings contain personal data. This action is recorded in the audit trail with your name, time and reason."
-        footer={<><Button onClick={() => setGate(null)}>Cancel</Button><Button variant="primary" disabled={reason.trim().length < 5} onClick={confirm}>{gate === 'played' ? 'Listen' : 'Download'}</Button></>}>
+        footer={<><Button onClick={() => setGate(null)}>Cancel</Button><Button variant="primary" disabled={reason.trim().length < 5} onClick={confirm}>Download</Button></>}>
         <Field label="Reason for access" required hint="At least 5 characters, e.g. the complaint or case number.">
           <input className="input" data-autofocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Complaint CMP-2207 review" />
         </Field>

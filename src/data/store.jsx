@@ -17,7 +17,7 @@ const ROUTE_FROM_CITY = { obour: 'obour-ismailia', ramadan: 'obour-ismailia', so
 
 export function FleetProvider({ children }) {
   const [raw, setDb] = useState(load)
-  // The console in use decides who is signed in: the Super Admin or an operator (fleet manager).
+  // The console in use decides who is signed in: the Config or an operator (fleet manager).
   const [role, setRole] = useState('operator')
   const me = role === 'super' ? SUPER_ADMIN : ADMINS[0]
 

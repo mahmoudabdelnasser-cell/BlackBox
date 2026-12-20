@@ -7,7 +7,7 @@ import {
 import { useFleet } from '../data/store.jsx'
 import { Avatar, Dot } from '../ds/index.jsx'
 
-// Operator: day-to-day tracking. Super Admin: system configuration only.
+// Operator: day-to-day tracking. Config: system configuration only.
 export const NAV = {
   operator: [
     { group: 'Overview', items: [
@@ -30,18 +30,18 @@ export const NAV = {
   ],
   super: [
     { group: 'Console', items: [
-      { to: '/super', label: 'System overview', icon: SquaresFour, end: true },
+      { to: '/config', label: 'System overview', icon: SquaresFour, end: true },
     ] },
     { group: 'Fleet setup', items: [
-      { to: '/super/vehicles', label: 'Vehicle registry', icon: Truck, count: 'noBox' },
-      { to: '/super/devices', label: 'Black boxes', icon: Cpu, count: 'devices' },
+      { to: '/config/vehicles', label: 'Vehicle registry', icon: Truck, count: 'noBox' },
+      { to: '/config/devices', label: 'Black boxes', icon: Cpu, count: 'devices' },
     ] },
     { group: 'Access', items: [
-      { to: '/super/users', label: 'Users & roles', icon: UsersThree, count: 'invited' },
-      { to: '/super/audit', label: 'Audit log', icon: ClipboardText },
+      { to: '/config/users', label: 'Users & roles', icon: UsersThree, count: 'invited' },
+      { to: '/config/audit', label: 'Audit log', icon: ClipboardText },
     ] },
     { group: 'System', items: [
-      { to: '/super/settings', label: 'System settings', icon: Faders },
+      { to: '/config/settings', label: 'System settings', icon: Faders },
     ] },
   ],
 }
@@ -60,11 +60,11 @@ function GlobalSearch({ area }) {
   const res = useMemo(() => {
     const s = q.trim().toLowerCase()
     if (s.length < 2) return null
-    const base = area === 'super' ? '/super' : '/admin'
+    const base = area === 'super' ? '/config' : '/admin'
     if (area === 'super') return {
-      Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.vin}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/super/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
-      'Black boxes': db.devices.filter((d) => `${d.serial} ${d.qr.code}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/super/devices/${d.id}`, title: d.serial, sub: d.label, icon: Cpu })),
-      Users: db.users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(s)).slice(0, 3).map((u) => ({ to: '/super/users', title: u.name, sub: u.email, icon: UsersThree })),
+      Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.vin}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/config/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
+      'Black boxes': db.devices.filter((d) => `${d.serial} ${d.qr.code}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/config/devices/${d.id}`, title: d.serial, sub: d.label, icon: Cpu })),
+      Users: db.users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(s)).slice(0, 3).map((u) => ({ to: '/config/users', title: u.name, sub: u.email, icon: UsersThree })),
     }
     return {
       Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.make} ${v.model}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/admin/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
@@ -121,7 +121,7 @@ export default function AdminLayout({ area = 'operator' }) {
       <aside className="sidebar" aria-label="Main navigation">
         <div className="sb-brand">
           <div className="sb-logo">{isSuper ? <ShieldStar size={18} weight="fill" /> : <ShieldCheck size={18} weight="fill" />}</div>
-          <div><div className="sb-name">BlackBox</div><div className="sb-sub">{isSuper ? 'Super Admin console' : 'Operator dashboard'}</div></div>
+          <div><div className="sb-name">BlackBox</div><div className="sb-sub">{isSuper ? 'Config console' : 'Operator dashboard'}</div></div>
         </div>
         <div className="sb-fleet"><Buildings size={16} /> <span className="grow">{fleet.name}</span><CaretUpDown size={14} /></div>
         <nav>
@@ -153,7 +153,7 @@ export default function AdminLayout({ area = 'operator' }) {
           <button className="icon-btn menu-btn" onClick={() => setNavOpen(true)} aria-label="Open navigation"><List size={20} /></button>
           <GlobalSearch area={area} />
           <span className="grow" />
-          {isSuper ? <span className="role-pill hide-sm"><ShieldStar size={14} weight="fill" /> Super Admin · configuration only</span> : <>
+          {isSuper ? <span className="role-pill hide-sm"><ShieldStar size={14} weight="fill" /> Config console</span> : <>
           <span className="live-pill hide-sm"><Dot tone="good" pulse /> {online}/{db.vehicles.length} devices online</span>
           <Link to="/admin/alerts" className="icon-btn" aria-label={`${counts.alerts} new alerts`}>
             <BellRinging size={19} />

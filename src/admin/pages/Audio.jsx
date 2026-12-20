@@ -69,7 +69,7 @@ export default function Audio() {
             { key: 'who', header: 'Administrator', render: (a) => <AdminName id={a.who} /> },
             { key: 'action', header: 'Action', render: (a) => <b style={{ fontWeight: 600 }}>{AUDIT_LABEL[a.action]}</b> },
             { key: 'target', header: 'Recording', render: (a) => <span className="mono">{a.target}</span> },
-            { key: 'reason', header: 'Reason given', render: (a) => <span style={{ whiteSpace: 'normal' }}>{a.reason}</span> },
+            { key: 'reason', header: 'Reason given', render: (a) => a.reason ? <span style={{ whiteSpace: 'normal' }}>{a.reason}</span> : <span className="subtle">Not required</span> },
             { key: 'ip', header: 'IP', render: (a) => <span className="mono subtle">{a.ip}</span> },
           ]} empty={<Empty icon={ClockCounterClockwise} title="No access recorded yet" />} />
         )}

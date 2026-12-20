@@ -30,7 +30,7 @@ export default function Settings() {
   const { fleet, actions } = useFleet()
   const [p, setP] = useState({ device: true, proximity: true, radius: 150, ignition: false, endMoving: true, offline: true, autoEnd: false, gpsRequired: true })
   const [al, setAl] = useState({ speed: 90, stop: 15, offline: 30, brake: 0.45, sms: true, email: true, push: true })
-  const [au, setAu] = useState({ retention: '90', continuous: true, events: true, remote: true, reason: true, download: 'managers' })
+  const [au, setAu] = useState({ retention: '90', continuous: true, events: true, remote: true, reason: false, download: 'managers' })
   const set = (obj, setter, k) => (v) => setter({ ...obj, [k]: v })
   const save = () => { actions.saveSettings(SECTIONS.find((x) => x.id === s).label); toast('Settings saved', 'Changes apply to new trips and alerts. Recorded in the audit log.', 'good') }
 
@@ -103,7 +103,7 @@ export default function Settings() {
                 <Row title="Event-triggered recording" desc="Record 60 s before and after SOS, collision and harsh events." cond><Toggle checked={au.events} onChange={set(au, setAu, 'events')} label="Event" /></Row>
                 <Row title="Allow remote requests" desc="Ask a device to upload a stored recording. BX-700 Pro only." cond><Toggle checked={au.remote} onChange={set(au, setAu, 'remote')} label="Remote" /></Row>
                 <Row title="Retention period" desc="Recordings are deleted automatically after this period unless an administrator places them on hold."><Select value={au.retention} onChange={set(au, setAu, 'retention')} width={130} options={[{ value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: '180', label: '180 days' }]} /></Row>
-                <Row title="Require a reason before listening"><Toggle checked={au.reason} onChange={set(au, setAu, 'reason')} label="Require reason" /></Row>
+                <Row title="Require a reason before playing a recording" desc="Off: operators press play and the access is still logged. Downloads and live listening always need a reason."><Toggle checked={au.reason} onChange={set(au, setAu, 'reason')} label="Require reason" /></Row>
                 <Row title="Who can download"><Select value={au.download} onChange={set(au, setAu, 'download')} width={200} options={[{ value: 'managers', label: 'Fleet managers only' }, { value: 'safety', label: 'Managers + safety officers' }, { value: 'none', label: 'Nobody' }]} /></Row>
               </Card>
             </>

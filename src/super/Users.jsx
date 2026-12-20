@@ -7,7 +7,7 @@ import { ago } from '../data/format.js'
 
 const USER_STATUS = { active: ['good', 'Active'], invited: ['info', 'Invitation sent'], disabled: ['neutral', 'Disabled'] }
 
-// What each role can do. Configuration belongs to the Super Admin; tracking belongs to the operator roles.
+// What each role can do. Configuration belongs to the Config; tracking belongs to the operator roles.
 const PERMS = [
   ['Tracking (operator dashboard)', null],
   ['View dashboard and live tracking', [0, 1, 1, 1, 1]],
@@ -16,7 +16,7 @@ const PERMS = [
   ['Invite, verify and suspend drivers', [0, 1, 0, 0, 1]],
   ['End trips (override)', [0, 1, 0, 1, 0]],
   ['Handle alerts', [0, 1, 1, 1, 0]],
-  ['Configuration (Super Admin console)', null],
+  ['Configuration (Config console)', null],
   ['Register vehicles and set their status', [1, 0, 0, 0, 0]],
   ['Install, move and remove black boxes', [1, 0, 0, 0, 0]],
   ['Configure black boxes and QR codes', [1, 0, 0, 0, 0]],
@@ -77,7 +77,7 @@ export default function Users() {
         footer={<><Button onClick={() => setConfirm(null)}>Cancel</Button><Button variant={confirm?.status === 'disabled' ? 'danger' : 'primary'}
           disabled={confirm && ((confirm.role && confirm.user.role === 'super_admin' && supers < 2) || (confirm.status === 'disabled' && confirm.user.role === 'super_admin' && supers < 2))}
           onClick={() => { if (confirm.role) actions.setUserRole(confirm.user.id, confirm.role); else actions.setUserStatus(confirm.user.id, confirm.status); toast('User updated', 'The change is recorded in the audit log.'); setConfirm(null) }}>Confirm</Button></>}>
-        {confirm && confirm.user.role === 'super_admin' && supers < 2 && (confirm.role || confirm.status === 'disabled') && <Callout tone="warning" title="At least one Super Admin is required.">Make someone else Super Admin first.</Callout>}
+        {confirm && confirm.user.role === 'super_admin' && supers < 2 && (confirm.role || confirm.status === 'disabled') && <Callout tone="warning" title="At least one Config user is required.">Make someone else a Config user first.</Callout>}
       </Modal>
     </>
   )

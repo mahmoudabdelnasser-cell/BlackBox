@@ -30,16 +30,16 @@ function ReviewBar() {
   const nav = useNavigate()
   const { actions } = useFleet()
   const toast = useToast()
-  const exp = loc.pathname.startsWith('/driver') ? 'driver' : loc.pathname.startsWith('/super') ? 'super' : loc.pathname.startsWith('/design-system') ? 'ds' : 'admin'
+  const exp = loc.pathname.startsWith('/driver') ? 'driver' : loc.pathname.startsWith('/config') ? 'super' : loc.pathname.startsWith('/design-system') ? 'ds' : 'admin'
   return (
     <div className="review-bar">
       <span className="rb-brand"><Cube size={18} weight="duotone" /> BlackBox</span>
       <span className="rb-tag hide-sm">DESIGN REVIEW</span>
       <label className="row" style={{ gap: 8 }}>
         <span className="hide-sm">Experience</span>
-        <select value={exp === 'ds' ? 'admin' : exp} onChange={(e) => nav({ admin: '/admin', super: '/super', driver: '/driver' }[e.target.value])} aria-label="Switch experience">
+        <select value={exp === 'ds' ? 'admin' : exp} onChange={(e) => nav({ admin: '/admin', super: '/config', driver: '/driver' }[e.target.value])} aria-label="Switch experience">
           <option value="admin">Operator Dashboard</option>
-          <option value="super">Super Admin Console</option>
+          <option value="super">Config Console</option>
           <option value="driver">Driver Mobile App</option>
         </select>
       </label>
@@ -73,7 +73,7 @@ export default function App() {
           <Route path="reports" element={<Reports />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
-        <Route path="/super" element={<AdminLayout key="super" area="super" />}>
+        <Route path="/config" element={<AdminLayout key="super" area="super" />}>
           <Route index element={<Overview />} />
           <Route path="vehicles" element={<Registry />} />
           <Route path="vehicles/:id" element={<VehicleSetup />} />
@@ -82,7 +82,7 @@ export default function App() {
           <Route path="users" element={<Users />} />
           <Route path="audit" element={<Audit />} />
           <Route path="settings" element={<Settings />} />
-          <Route path="*" element={<Navigate to="/super" replace />} />
+          <Route path="*" element={<Navigate to="/config" replace />} />
         </Route>
         <Route path="/driver" element={<DriverApp />} />
         <Route path="/design-system" element={<DesignSystem />} />

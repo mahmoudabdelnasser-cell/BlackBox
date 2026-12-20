@@ -34,7 +34,7 @@ export function Registry() {
         <KPI label="Registration expiring" value={expiring.length} icon={Warning} tone="critical" sub="Within 60 days" />
       </div>
       <Card pad={false}>
-        <DataTable rows={rows} onRowClick={(v) => nav(`/super/vehicles/${v.id}`)} pageSize={14} initialSort={{ key: 'plate', dir: 'asc' }}
+        <DataTable rows={rows} onRowClick={(v) => nav(`/config/vehicles/${v.id}`)} pageSize={14} initialSort={{ key: 'plate', dir: 'asc' }}
           toolbar={
             <div className="table-toolbar">
               <Search value={q} onChange={setQ} placeholder="Search plate, VIN, model, serial" width={280} />
@@ -46,7 +46,7 @@ export function Registry() {
             </div>
           }
           columns={[
-            { key: 'plate', header: 'Plate', sort: (v) => v.plate, render: (v) => <span className="cell-person"><span className="avatar sq" style={{ width: 30, height: 30 }}><Truck size={15} /></span><span className="cell-stack"><Link to={`/super/vehicles/${v.id}`} onClick={(e) => e.stopPropagation()} className="cell-main" style={{ color: 'inherit' }}>{v.plate}</Link><span className="cell-sub mono">{v.id}</span></span></span> },
+            { key: 'plate', header: 'Plate', sort: (v) => v.plate, render: (v) => <span className="cell-person"><span className="avatar sq" style={{ width: 30, height: 30 }}><Truck size={15} /></span><span className="cell-stack"><Link to={`/config/vehicles/${v.id}`} onClick={(e) => e.stopPropagation()} className="cell-main" style={{ color: 'inherit' }}>{v.plate}</Link><span className="cell-sub mono">{v.id}</span></span></span> },
             { key: 'model', header: 'Make and model', sort: (v) => v.make, render: (v) => <div className="cell-stack"><span>{v.make} {v.model}</span><span className="cell-sub">{v.type} · {v.year}</span></div> },
             { key: 'vin', header: 'VIN', render: (v) => <span className="mono" style={{ fontSize: 12 }}>{v.vin}</span> },
             { key: 'reg', header: 'Registration expiry', sort: (v) => v.registrationExpiry, render: (v) => <span className={v.registrationExpiry - Date.now() < 60 * 86400000 ? '' : 'muted'} style={v.registrationExpiry - Date.now() < 60 * 86400000 ? { color: 'var(--critical-ink)', fontWeight: 600 } : undefined}>{fmtDate(v.registrationExpiry)}</span> },
@@ -57,7 +57,7 @@ export function Registry() {
           empty={<Empty icon={Truck} title="No trucks match" />} />
       </Card>
       <AddVehicle open={adding} onClose={() => setAdding(false)} boxes={db.devices.filter((d) => d.status === 'in_stock')}
-        onSave={(d, b) => { const id = actions.addVehicle(d, b); setAdding(false); toast('Vehicle added', b ? `${d.plate} has black box ${b}. Operators can track it now.` : `${d.plate} has no black box yet.`); nav(`/super/vehicles/${id}`) }} />
+        onSave={(d, b) => { const id = actions.addVehicle(d, b); setAdding(false); toast('Vehicle added', b ? `${d.plate} has black box ${b}. Operators can track it now.` : `${d.plate} has no black box yet.`); nav(`/config/vehicles/${id}`) }} />
     </>
   )
 }
@@ -70,12 +70,12 @@ export function VehicleSetup() {
   const [next, setNext] = useState(null)
   const [reason, setReason] = useState('')
   const v = db.vehicles.find((x) => x.id === id)
-  if (!v) return <Empty icon={Truck} title="Vehicle not found" action={<Link to="/super/vehicles">Back to registry</Link>} />
+  if (!v) return <Empty icon={Truck} title="Vehicle not found" action={<Link to="/config/vehicles">Back to registry</Link>} />
   const d = v.device
   const onTrip = v.status === 'on_trip'
   return (
     <>
-      <div className="crumbs"><Link to="/super/vehicles"><CaretLeft size={12} /> Vehicle registry</Link> / <span>{v.plate}</span></div>
+      <div className="crumbs"><Link to="/config/vehicles"><CaretLeft size={12} /> Vehicle registry</Link> / <span>{v.plate}</span></div>
       <PageHeader title={v.plate} sub={`${v.make} ${v.model} · ${v.type} · ${v.year} · ${v.id}`} actions={<Button icon={PencilSimple} onClick={() => setModal('edit')}>Edit details</Button>} />
       <div className="g-side">
         <div className="col" style={{ gap: 16 }}>
@@ -93,12 +93,12 @@ export function VehicleSetup() {
               </div>
             )}
           </Card>
-          <Card title="Installed black box" icon={Cpu} actions={d && <Link to={`/super/devices/${d.id}`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Open black box</Link>}>
+          <Card title="Installed black box" icon={Cpu} actions={d && <Link to={`/config/devices/${d.id}`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Open black box</Link>}>
             {d ? (
               <>
                 <div className="g-2" style={{ gap: 24 }}>
-                  <KV items={[['Serial number', <Link to={`/super/devices/${d.id}`} className="mono">{d.serial}</Link>], ['Model', d.label], ['Connection', <Connection d={d} />]]} />
-                  <KV items={[['Installed', fmtDate(d.installedAt)], ['Configuration', <span><Status map={CONFIG_STATE} value={d.configState.status} /> <Link to={`/super/devices/${d.id}?tab=config`} style={{ fontSize: 12 }}>Edit</Link></span>], ['Firmware', d.firmware]]} />
+                  <KV items={[['Serial number', <Link to={`/config/devices/${d.id}`} className="mono">{d.serial}</Link>], ['Model', d.label], ['Connection', <Connection d={d} />]]} />
+                  <KV items={[['Installed', fmtDate(d.installedAt)], ['Configuration', <span><Status map={CONFIG_STATE} value={d.configState.status} /> <Link to={`/config/devices/${d.id}?tab=config`} style={{ fontSize: 12 }}>Edit</Link></span>], ['Firmware', d.firmware]]} />
                 </div>
                 <div className="divider" style={{ margin: '14px 0' }} />
                 <div className="row wrap"><Button icon={ArrowsLeftRight} onClick={() => setModal('assign')}>Replace black box</Button><Button variant="danger-soft" icon={SignOut} onClick={() => setModal('remove')}>Remove from truck</Button></div>
