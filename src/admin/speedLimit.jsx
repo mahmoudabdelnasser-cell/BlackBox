@@ -125,7 +125,7 @@ export function SpeedLimitModal({ v, open, onClose }) {
               <div className="sl-readout">
                 <span key={`r${roadShown}`} className="sl-num tnum">{roadShown}</span>
                 <span className="sl-unit">{roadNow ? 'km/h · this road' : 'km/h · city roads'}</span>
-                <span className="sl-lockpill"><Lock size={12} weight="fill" />Road speed</span>
+                <span className="sl-lockpill" role="img" aria-label="Locked to road speed"><Lock size={20} weight="fill" /></span>
               </div>
             </>
           )}

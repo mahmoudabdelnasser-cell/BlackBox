@@ -199,7 +199,7 @@ button.list-row.active { background: var(--brand-50); }
 @keyframes sl-pop { from { transform: scale(.7); opacity: .3; } to { transform: scale(1); opacity: 1; } }
 @keyframes sl-rise { from { transform: translateY(5px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.sl-lockpill { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: #d92d20; color: #fff; font-size: 12px; font-weight: 700; animation: sl-rise .3s ease-out; }
+.sl-lockpill { display: inline-flex; margin-top: 6px; color: #d92d20; animation: sl-rise .3s ease-out; }
 .sl-lockknob circle { fill: #d92d20; stroke: #fff; stroke-width: 3; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
 .sl-lockknob { animation: sl-pop .35s cubic-bezier(.34,1.56,.64,1); transform-box: fill-box; transform-origin: center; }
 
