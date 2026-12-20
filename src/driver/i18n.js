@@ -48,7 +48,7 @@ export const STR = {
     phoneNear: 'Phone is {m} m from the truck', simNote: 'Prototype — any password with 6 or more characters works.',
     // trip
     started: 'Your trip has started successfully', startedSub: 'Drive safely. Tap “End trip” when you arrive.', goTrip: 'Go to my trip',
-    kmh: 'km/h', speedLimitT: 'Speed limit', speedLimitSub: 'Set by your company. The truck will not go faster.',
+    kmh: 'km/h', speedLimitT: 'Speed limit', speedLimitSub: 'Set by your company. The truck will not go faster.', speedRoadSub: 'This road’s limit. It changes with the road.',
     tripActive: 'Trip in progress', since: 'Started at {t}', duration: 'Time', distance: 'Distance', location: 'Location', endTrip: 'End trip',
     report: 'Report a problem', support: 'Call support', stillRunning: 'Your trip is still running.', offlineBanner: 'No internet. Your trip is still being recorded and will sync later.',
     endQ: 'Are you sure you want to end this trip?', endQSub: 'Only end the trip when you have arrived and parked.', continueTrip: 'Continue trip', endConfirm: 'End trip',
@@ -111,7 +111,7 @@ export const STR = {
     maintTitle: 'هذه الشاحنة غير متاحة', maintSub: 'الشاحنة {plate} خارج الخدمة. اختر شاحنة أخرى أو اتصل بالمشرف.',
     phoneNear: 'الهاتف على بُعد {m} متر من الشاحنة', simNote: 'نموذج تجريبي — أي كلمة مرور من ٦ أحرف أو أكثر تعمل.',
     started: 'بدأت رحلتك بنجاح', startedSub: 'قُد بأمان. اضغط "إنهاء الرحلة" عند الوصول.', goTrip: 'اذهب لرحلتي',
-    kmh: 'كم/س', speedLimitT: 'حد السرعة', speedLimitSub: 'حددته شركتك. لن تتجاوز الشاحنة هذه السرعة.',
+    kmh: 'كم/س', speedLimitT: 'حد السرعة', speedLimitSub: 'حددته شركتك. لن تتجاوز الشاحنة هذه السرعة.', speedRoadSub: 'السرعة المحددة لهذا الطريق. تتغير حسب الطريق.',
     tripActive: 'الرحلة جارية', since: 'بدأت الساعة {t}', duration: 'المدة', distance: 'المسافة', location: 'الموقع', endTrip: 'إنهاء الرحلة',
     report: 'الإبلاغ عن مشكلة', support: 'اتصل بالدعم', stillRunning: 'رحلتك ما زالت جارية.', offlineBanner: 'لا يوجد إنترنت. رحلتك ما زالت تُسجَّل وستُرسل لاحقاً.',
     endQ: 'هل أنت متأكد أنك تريد إنهاء الرحلة؟', endQSub: 'أنهِ الرحلة فقط بعد الوصول والركن.', continueTrip: 'استمر في الرحلة', endConfirm: 'إنهاء الرحلة',

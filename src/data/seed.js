@@ -34,6 +34,13 @@ export const ROUTES = {
 }
 for (const r of Object.values(ROUTES)) r.km = pathKm(r.path)
 
+// Posted truck speed limits (km/h) on each road, used by the "Road speed" limit. City sections at each end are 60.
+export const ROAD_SPEED = {
+  'cairo-alex': 80, 'alex-cairo': 80, 'cairo-sokhna': 80, 'sokhna-cairo': 80, 'cairo-suez': 80, 'suez-sokhna': 80,
+  'obour-ismailia': 80, 'ismailia-portsaid': 70, 'portsaid-ismailia': 70, 'cairo-tanta': 70, 'tanta-alex': 70, 'cairo-obour': 60,
+}
+export const CITY_SPEED = 60
+
 // Hardware capability profiles. Nothing is assumed to be supported everywhere.
 export const DEVICE_MODELS = {
   'BX-700': { label: 'BX-700 Pro', audio: 'continuous', remoteAudio: true, canbus: true, fuel: true, temp: true, collision: true, backupBattery: true, speedLimiter: true },
@@ -218,14 +225,15 @@ export function buildSeed(now = Date.now()) {
   })
 
   // Speed limits forced by operators. The box enforces a limit through the engine (CAN bus), so BX-300 trucks cannot have one.
-  const limits = [['V-101', 80, 'ADM-01', 3 * DAY, 'Heavy load on the desert road'], ['V-105', 70, 'ADM-02', 26 * HOUR, 'Refrigerated cargo – client speed policy'], ['V-110', 60, 'ADM-03', 6 * DAY, 'Engine fault – limit until serviced'], ['V-113', 90, 'ADM-01', 12 * DAY, 'Company default for new drivers']]
-  limits.forEach(([vid, kmh, by, ageMs, reason]) => {
+  // A limit is a fixed speed or 'road' (follow each road's posted limit).
+  const limits = [['V-101', 'fixed', 80, 'ADM-01', 3 * DAY], ['V-103', 'road', null, 'ADM-02', 2 * DAY], ['V-105', 'fixed', 70, 'ADM-02', 26 * HOUR], ['V-110', 'fixed', 60, 'ADM-03', 6 * DAY], ['V-113', 'road', null, 'ADM-01', 12 * DAY]]
+  limits.forEach(([vid, mode, kmh, by, ageMs]) => {
     const v = vehicles.find((x) => x.id === vid)
-    v.speedLimit = { kmh, status: 'applied', by, at: now - ageMs, appliedAt: now - ageMs + 4000, reason, prev: null }
-    v.speedLog = [{ at: now - ageMs + 4000, kmh, by: null, event: 'applied' }, { at: now - ageMs, kmh, by, reason, event: 'sent' }]
+    v.speedLimit = { mode, kmh, status: 'applied', by, at: now - ageMs, appliedAt: now - ageMs + 4000, prev: null }
+    v.speedLog = [{ at: now - ageMs + 4000, mode, kmh, by: null, event: 'applied' }, { at: now - ageMs, mode, kmh, by, event: 'sent' }]
   })
-  // V-110 was first held at 70, then tightened to 60 after the engine fault.
-  vehicles.find((x) => x.id === 'V-110').speedLog.push({ at: now - 20 * DAY + 3000, kmh: 70, by: null, event: 'applied' }, { at: now - 20 * DAY, kmh: 70, by: 'ADM-03', reason: 'Tanker safety policy', event: 'sent' })
+  // V-110 was first held at 70, then tightened to 60.
+  vehicles.find((x) => x.id === 'V-110').speedLog.push({ at: now - 20 * DAY + 3000, mode: 'fixed', kmh: 70, by: null, event: 'applied' }, { at: now - 20 * DAY, mode: 'fixed', kmh: 70, by: 'ADM-03', event: 'sent' })
 
   // A box that moved trucks, a pending config change, spare stock and a returned unit.
   devices.find((d) => d.vehicleId === 'V-108').history.unshift({ at: now - 420 * DAY, action: 'installed', vehicleId: 'V-114', by: 'ADM-03', note: 'First installation' }, { at: now - 300 * DAY, action: 'removed', vehicleId: 'V-114', by: 'ADM-03', note: 'Moved to HMT 8820 after its unit failed' })

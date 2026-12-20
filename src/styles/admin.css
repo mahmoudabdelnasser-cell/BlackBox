@@ -171,3 +171,4 @@ button.list-row.active { background: var(--brand-50); }
 .sl-dial small { font-size: 10.5px; color: var(--text-3); margin-top: 3px; }
 .sl-meta { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2, #f6f7f9); font-size: 12.5px; }
 .linkish { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.sl-dial svg { justify-self: center; color: var(--serious, #e8590c); }

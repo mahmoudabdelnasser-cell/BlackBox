@@ -16,7 +16,7 @@ import {
 import { useLookups, DriverCell, TripLink, AudioPlayer, DeviceSignal, CapList, AdminName, LiveDuration, LiveListen } from '../shared.jsx'
 import { QrArt } from '../../ds/QrArt.jsx'
 import { Connection } from '../devices.jsx'
-import { SpeedLimitCard, SpeedLimitBadge, SpeedLog } from '../speedLimit.jsx'
+import { SpeedLimitCard, SpeedLimitBadge, SpeedLog, limitLabel } from '../speedLimit.jsx'
 import { effectiveLimit } from '../../data/store.jsx'
 
 const TABS = [
@@ -271,10 +271,10 @@ function SpeedTab({ v }) {
         <SpeedLimitCard v={v} />
         {moving && (
           <Card title="Right now" icon={Gauge}>
-            <KV items={[['Current speed', `${v.live.speed} km/h`], ['Held to', lim ? `${lim} km/h` : 'No limit'], ['Driver', v.driverId ? 'Notified in the app when the limit changes' : '—']]} />
+            <KV items={[['Current speed', `${v.live.speed} km/h`], ['Held to', lim ? `${lim} km/h` : 'No limit'], ['Limit setting', limitLabel(v)], ['Driver', v.driverId ? 'Notified in the app when the limit changes' : '—']]} />
           </Card>
         )}
-        <Callout tone="info" title="How speed limiting works.">The black box sends the limit to the engine control unit. The truck slows down gradually and cannot go faster than the limit. It never brakes by itself, so it is safe to change the limit while the truck is moving. Overspeeding alerts keep working.</Callout>
+        <Callout tone="info" title="How speed limiting works.">The black box sends the limit to the engine control unit. The truck slows down gradually and cannot go faster than the limit. With road speed, the box uses the posted truck limit of the road the truck is on, from the map, and lowers it in cities. It never brakes by itself, so it is safe to change the limit while the truck is moving. Overspeeding alerts keep working.</Callout>
       </div>
       <SpeedLog v={v} />
     </div>

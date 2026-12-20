@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { buildSeed, ROUTES, ADMINS, SUPER_ADMIN, FLEET, DEVICE_MODELS, defaultConfig } from './seed.js'
+import { buildSeed, ROUTES, ADMINS, SUPER_ADMIN, FLEET, DEVICE_MODELS, defaultConfig, ROAD_SPEED, CITY_SPEED } from './seed.js'
 import { along, CITIES, slicePath } from './geo.js'
 
-const KEY = 'bbx-state-v7'
+const KEY = 'bbx-state-v8'
 const Ctx = createContext(null)
 
 function load() {
@@ -187,14 +187,15 @@ export function FleetProvider({ children }) {
       mutate((d) => { const dev = d.devices.find((x) => x.id === deviceId); const old = dev.qr.code; dev.qr = { code: newQr(deviceId), status: 'active', issued: Date.now() }; dev.history.unshift({ at: Date.now(), action: 'qr_reissued', by: me.id, note: `Old code ${old} no longer works` }); logAudit(d, me.id, 'reissued_qr', deviceId, 'Black box QR', `Replaced ${old}`) })
     },
     // Speed limiting: the box caps engine speed through the CAN bus. The truck slows gradually and never brakes by itself.
-    setSpeedLimit(vehicleId, kmh, reason) {
+    // setting = { mode: 'fixed', kmh } or { mode: 'road' } (follow each road's posted limit). Once set, a truck always has a limit.
+    setSpeedLimit(vehicleId, setting) {
       const at = Date.now()
+      const { mode, kmh = null } = setting
       mutate((d) => {
         const v = d.vehicles.find((x) => x.id === vehicleId)
-        const prev = effectiveLimit(v)
-        v.speedLimit = { kmh, status: 'pending', by: me.id, at, appliedAt: null, reason: reason || '', prev }
-        v.speedLog = [{ at, kmh, by: me.id, reason: reason || '', event: 'sent' }, ...(v.speedLog || [])]
-        logAudit(d, me.id, kmh ? 'speed_limit_set' : 'speed_limit_removed', vehicleId, 'Vehicle', `${v.plate}: ${kmh ? `${kmh} km/h` : 'no limit'}${reason ? ` – ${reason}` : ''}`)
+        v.speedLimit = { mode, kmh, status: 'pending', by: me.id, at, appliedAt: null, prev: limitSetting(v) }
+        v.speedLog = [{ at, mode, kmh, by: me.id, event: 'sent' }, ...(v.speedLog || [])]
+        logAudit(d, me.id, 'speed_limit_set', vehicleId, 'Vehicle', `${v.plate}: ${limitText({ mode, kmh })}`)
       })
       // An online box confirms within seconds. An offline box keeps the old limit until it reconnects.
       setTimeout(() => mutate((d) => {
@@ -202,11 +203,12 @@ export function FleetProvider({ children }) {
         const dev = d.devices.find((x) => x.id === v.deviceId)
         if (!dev?.online || v.speedLimit?.status !== 'pending' || v.speedLimit.at !== at) return
         v.speedLimit.status = 'applied'; v.speedLimit.appliedAt = Date.now()
-        v.speedLog.unshift({ at: Date.now(), kmh: v.speedLimit.kmh, by: null, event: 'applied' })
+        v.speedLog.unshift({ at: Date.now(), mode, kmh, by: null, event: 'applied' })
         if (v.driverId) {
-          const k = v.speedLimit.kmh
-          const ar = k && k.toLocaleString('ar-EG')
-          d.notifications.unshift({ id: `N${Date.now()}`, driverId: v.driverId, kind: 'warning', title: k ? `Speed limit: ${k} km/h` : 'Speed limit removed', titleAr: k ? `حد السرعة: ${ar} كم/س` : 'تم إلغاء حد السرعة', body: k ? `Your company limited ${v.plate} to ${k} km/h. The truck will not go faster.` : `Your company removed the speed limit on ${v.plate}.`, bodyAr: k ? `حددت شركتك سرعة الشاحنة ${v.plate} بـ ${ar} كم/س. لن تتجاوز الشاحنة هذه السرعة.` : `ألغت شركتك حد السرعة على الشاحنة ${v.plate}.`, at: Date.now(), read: false })
+          const ar = kmh && kmh.toLocaleString('ar-EG')
+          d.notifications.unshift(mode === 'road'
+            ? { id: `N${Date.now()}`, driverId: v.driverId, kind: 'warning', title: 'Speed limit: road speed', titleAr: 'حد السرعة: سرعة الطريق', body: `${v.plate} now follows the speed limit of each road. The truck will not go faster.`, bodyAr: `الشاحنة ${v.plate} تلتزم الآن بالسرعة المحددة لكل طريق. لن تتجاوزها.`, at: Date.now(), read: false }
+            : { id: `N${Date.now()}`, driverId: v.driverId, kind: 'warning', title: `Speed limit: ${kmh} km/h`, titleAr: `حد السرعة: ${ar} كم/س`, body: `Your company limited ${v.plate} to ${kmh} km/h. The truck will not go faster.`, bodyAr: `حددت شركتك سرعة الشاحنة ${v.plate} بـ ${ar} كم/س. لن تتجاوز الشاحنة هذه السرعة.`, at: Date.now(), read: false })
         }
       }), 2500)
     },
@@ -214,10 +216,10 @@ export function FleetProvider({ children }) {
       mutate((d) => {
         const v = d.vehicles.find((x) => x.id === vehicleId)
         if (v.speedLimit?.status !== 'pending') return
-        const { prev, kmh } = v.speedLimit
-        v.speedLog.unshift({ at: Date.now(), kmh, by: me.id, event: 'cancelled' })
-        v.speedLimit = prev ? { kmh: prev, status: 'applied', by: null, at: Date.now(), appliedAt: Date.now(), reason: '', prev: null } : null
-        logAudit(d, me.id, 'speed_limit_cancelled', vehicleId, 'Vehicle', `${v.plate}: cancelled ${kmh ? `${kmh} km/h` : 'removal'} before the box applied it`)
+        const { prev, mode, kmh } = v.speedLimit
+        v.speedLog.unshift({ at: Date.now(), mode, kmh, by: me.id, event: 'cancelled' })
+        v.speedLimit = prev ? { ...prev, status: 'applied', by: null, at: Date.now(), appliedAt: Date.now(), prev: null } : null
+        logAudit(d, me.id, 'speed_limit_cancelled', vehicleId, 'Vehicle', `${v.plate}: cancelled ${limitText({ mode, kmh })} before the box applied it`)
       })
     },
     listenLive(vehicleId, reason) { mutate((d) => logAudit(d, me.id, 'listened_live', vehicleId, 'Live audio', reason)) },
@@ -268,11 +270,20 @@ function installBox(d, deviceId, vehicleId, note, by = 'ADM-00') {
 }
 
 // ---------- Derived helpers ----------
-// The limit the truck is held to right now. While a change is pending, the previous limit still applies.
-export function effectiveLimit(v) {
+// The setting the truck is held to now ({ mode, kmh } or null). While a change is pending, the previous one still applies.
+export function limitSetting(v) {
   const s = v?.speedLimit
   if (!s) return null
-  return s.status === 'applied' ? s.kmh : s.prev
+  return s.status === 'applied' ? { mode: s.mode, kmh: s.kmh } : s.prev
+}
+export function limitText(st) { return !st ? 'No limit' : st.mode === 'road' ? 'Road speed' : `${st.kmh} km/h` }
+// Posted limit where the truck is: city sections at both ends of a route, the road's limit in between.
+export function roadLimitAt(routeKey, p) { return p < 0.06 || p > 0.94 ? CITY_SPEED : ROAD_SPEED[routeKey] ?? CITY_SPEED }
+// The speed in km/h the truck cannot exceed right now. A road-speed truck that is parked has no number yet.
+export function effectiveLimit(v) {
+  const st = limitSetting(v)
+  if (!st) return null
+  return st.mode === 'road' ? v.live?.roadLimit ?? null : st.kmh
 }
 export const SPEED_MIN = 30
 export const SPEED_MAX = 120
@@ -298,11 +309,13 @@ export function vehicleLive(v, db, now) {
     const { at, heading } = along(route.path, p)
     const idle = v.id === 'V-106'
     const wobble = Math.sin(now / 9000 + v.id.charCodeAt(4)) * 9
-    const lim = effectiveLimit(v)
+    const roadLimit = roadLimitAt(t.routeKey, p)
+    const st = limitSetting(v)
+    const lim = !st ? null : st.mode === 'road' ? roadLimit : st.kmh
     const raw = Math.round(71 + wobble)
     // a limited truck stays just under its limit
     const speed = idle ? 0 : lim ? Math.min(raw, lim - 1 + Math.round(Math.sin(now / 5000))) : raw
-    return { at, heading, motion: idle ? 'idle' : 'moving', speed, progress: p, trip: t, route, travelled: slicePath(route.path, p), km: Math.round(route.km * p) }
+    return { at, heading, motion: idle ? 'idle' : 'moving', speed, roadLimit, progress: p, trip: t, route, travelled: slicePath(route.path, p), km: Math.round(route.km * p) }
   }
   if (!v.device?.online) return { at: v.parkedAt?.at, heading: 0, motion: 'offline', speed: null }
   return { at: v.parkedAt?.at, heading: 0, motion: 'stopped', speed: 0 }

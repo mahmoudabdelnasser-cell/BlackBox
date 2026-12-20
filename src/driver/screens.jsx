@@ -8,7 +8,7 @@ import FleetMap from '../ds/FleetMap.jsx'
 import { QrArt } from '../ds/QrArt.jsx'
 import { CITIES, along } from '../data/geo.js'
 import { ROUTES } from '../data/seed.js'
-import { tripProgress, useNow, effectiveLimit } from '../data/store.jsx'
+import { tripProgress, useNow, effectiveLimit, limitSetting, roadLimitAt } from '../data/store.jsx'
 import { localNum } from './i18n.js'
 
 // ---------- primitives ----------
@@ -411,6 +411,7 @@ export function Active(c) {
   const route = ROUTES[t.routeKey]
   const p = tripProgress(t, now)
   const pos = along(route.path, p)
+  const lim = effectiveLimit({ ...v, live: { roadLimit: roadLimitAt(t.routeKey, p) } })
   const near = Object.values(CITIES).reduce((best, city) => { const dd = Math.hypot(city.at[0] - pos.at[0], city.at[1] - pos.at[1]); return !best || dd < best.d ? { city, d: dd } : best }, null)
   return (
     <>
@@ -422,10 +423,10 @@ export function Active(c) {
           <div className="plate">{v.plate}</div>
           <div style={{ opacity: 0.9, fontSize: 16 }}>{v.make} {v.model} · {c.t('since', { t: fmtClock(t.start, c.lang) })}</div>
         </div>
-        {effectiveLimit(v) && (
+        {lim && (
           <div className="dlimit" role="status">
-            <span className="sign ltr">{localNum(c.lang, effectiveLimit(v))}</span>
-            <div><b>{c.t('speedLimitT')}: {localNum(c.lang, effectiveLimit(v))} {c.t('kmh')}</b><span>{c.t('speedLimitSub')}</span></div>
+            <span className="sign ltr">{localNum(c.lang, lim)}</span>
+            <div><b>{c.t('speedLimitT')}: {localNum(c.lang, lim)} {c.t('kmh')}</b><span>{c.t(limitSetting(v).mode === 'road' ? 'speedRoadSub' : 'speedLimitSub')}</span></div>
           </div>
         )}
         <div className="stat3">
