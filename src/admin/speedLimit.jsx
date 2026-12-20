@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { Speedometer, CircleNotch, X, ArrowClockwise, PencilSimple, Path } from '@phosphor-icons/react'
+import { useRef, useState } from 'react'
+import { Speedometer, CircleNotch, X, ArrowClockwise, PencilSimple, Path, Plus, Minus, CheckCircle } from '@phosphor-icons/react'
 import { useFleet, limitSetting, limitText, effectiveLimit, SPEED_MIN, SPEED_MAX } from '../data/store.jsx'
-import { Badge, Button, Callout, Card, Empty, Field, Modal, Seg, useToast } from '../ds/index.jsx'
+import { Badge, Button, Callout, Card, Empty, Modal, useToast } from '../ds/index.jsx'
 import { ago, fmtDateTime } from '../data/format.js'
 import { AdminName } from './shared.jsx'
 
@@ -30,50 +30,119 @@ export function SpeedLimitBadge({ v, none = <span className="subtle">No limit</s
   return <Badge tone="serious" icon={st.mode === 'road' ? Path : Speedometer}>{limitLabel(v, st)}</Badge>
 }
 
+// ---------- The speed limit dialog: a dial you can drag, a road that moves with the limit, a stamp when it locks in ----------
+const G = { cx: 120, cy: 118, r: 92, max: 140 }
+const ang = (kmh) => 135 + (Math.min(G.max, Math.max(0, kmh)) / G.max) * 270
+const pt = (a, r = G.r) => [G.cx + r * Math.cos((a * Math.PI) / 180), G.cy + r * Math.sin((a * Math.PI) / 180)]
+const arc = (from, to, r = G.r) => { const [x1, y1] = pt(ang(from), r); const [x2, y2] = pt(ang(to), r); return `M${x1} ${y1} A${r} ${r} 0 ${ang(to) - ang(from) > 180 ? 1 : 0} 1 ${x2} ${y2}` }
+const hue = (kmh) => `hsl(${Math.round(140 - ((Math.min(120, Math.max(30, kmh)) - 30) / 90) * 140)} 72% 44%)`
+const ink = (kmh) => `hsl(${Math.round(140 - ((Math.min(120, Math.max(30, kmh)) - 30) / 90) * 140)} 75% 32%)`
+const mood = (k) => k <= 40 ? 'Gentle crawl' : k <= 60 ? 'Easy cruise' : k <= 80 ? 'Steady haul' : k <= 100 ? 'Highway pace' : 'Fast lane'
+const snap = (k) => Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(k / 5) * 5))
+
+function Dial({ kmh, onChange, now, road }) {
+  const ref = useRef(null)
+  const [drag, setDrag] = useState(false)
+  const dragging = useRef(false)
+  const end = () => { dragging.current = false; setDrag(false) }
+  const fromPointer = (e) => {
+    const b = ref.current.getBoundingClientRect()
+    const x = ((e.clientX - b.left) / b.width) * 240 - G.cx
+    const y = ((e.clientY - b.top) / b.height) * 180 - G.cy
+    let a = (Math.atan2(y, x) * 180) / Math.PI
+    if (a < 90) a += 360
+    onChange(snap(((Math.min(405, Math.max(135, a)) - 135) / 270) * G.max))
+  }
+  const ticks = [0, 20, 40, 60, 80, 100, 120, 140]
+  const slow = now != null && now > kmh
+  return (
+    <svg ref={ref} viewBox="0 0 240 180" className={`sl-gauge ${drag ? 'dragging' : ''} ${road ? 'road' : ''}`} role="presentation"
+      onPointerDown={road ? undefined : (e) => { e.currentTarget.setPointerCapture?.(e.pointerId); dragging.current = true; setDrag(true); fromPointer(e) }}
+      onPointerMove={(e) => dragging.current && fromPointer(e)} onPointerUp={(e) => { if (dragging.current) fromPointer(e); end() }} onPointerCancel={end}>
+      <path d={arc(0, G.max)} className="sl-track" />
+      <path d={arc(0, kmh)} className="sl-fill" style={{ stroke: hue(kmh) }} />
+      {slow && <path d={arc(kmh, now)} className="sl-over" />}
+      {ticks.map((t) => { const [x1, y1] = pt(ang(t), G.r - 14); const [x2, y2] = pt(ang(t), G.r - 22); const [tx, ty] = pt(ang(t), G.r - 34); return <g key={t}><line x1={x1} y1={y1} x2={x2} y2={y2} className="sl-tick" /><text x={tx} y={ty + 3.5} className="sl-tl">{t}</text></g> })}
+      {now != null && (() => { const [x, y] = pt(ang(now), G.r + 11); return <g className="sl-now"><circle cx={x} cy={y} r="3.5" /><text x={x} y={y - 7}>now {now}</text></g> })()}
+      {!road && (() => { const [x, y] = pt(ang(kmh)); return <circle cx={x} cy={y} r="9" className="sl-knob" style={{ stroke: hue(kmh) }} /> })()}
+    </svg>
+  )
+}
+
+const BURST = Array.from({ length: 14 }, (_, i) => i)
+
 export function SpeedLimitModal({ v, open, onClose }) {
   const { actions } = useFleet()
   const toast = useToast()
   const current = limitSetting(v)
-  const [mode, setMode] = useState(!current ? '80' : current.mode === 'road' ? 'road' : PRESETS.includes(current.kmh) ? String(current.kmh) : 'custom')
-  const [custom, setCustom] = useState(String(current?.kmh ?? 80))
-  const setting = mode === 'road' ? { mode: 'road', kmh: null } : { mode: 'fixed', kmh: mode === 'custom' ? Number(custom) : Number(mode) }
-  const bad = setting.mode === 'fixed' && (!Number.isInteger(setting.kmh) || setting.kmh < SPEED_MIN || setting.kmh > SPEED_MAX)
+  const [mode, setMode] = useState(current?.mode === 'road' ? 'road' : 'fixed')
+  const [kmh, setKmh] = useState(current?.mode === 'fixed' ? current.kmh : 80)
+  const [done, setDone] = useState(false)
+  const setting = mode === 'road' ? { mode: 'road', kmh: null } : { mode: 'fixed', kmh }
   const same = current && current.mode === setting.mode && (setting.mode === 'road' || current.kmh === setting.kmh)
-  const speed = v.live?.speed
-  const target = setting.mode === 'road' ? v.live?.roadLimit : setting.kmh
-  const slows = !bad && target != null && speed != null && speed > target
+  const moving = v.live?.motion === 'moving'
+  const speed = moving ? v.live.speed : null
+  const roadNow = v.live?.roadLimit
+  const shown = mode === 'road' ? roadNow ?? 80 : kmh
+  const slows = speed != null && speed > shown
   const submit = () => {
     actions.setSpeedLimit(v.id, setting)
-    toast(`Speed limit sent to ${v.plate}`, v.device.online ? 'The black box will confirm in a few seconds.' : 'The box is offline. It will apply the change when it reconnects.', 'info')
-    onClose()
+    setDone(true)
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    setTimeout(() => {
+      toast(mode === 'road' ? `${v.plate} now follows road speed` : `${v.plate} locked at ${kmh} km/h`, v.device.online ? 'The black box will confirm in a few seconds.' : 'The box is offline. It will apply the change when it reconnects.', 'good')
+      onClose()
+    }, reduce ? 300 : 1400)
   }
+  const pickKmh = (k) => { setMode('fixed'); setKmh(k) }
+  const step = (d) => pickKmh(snap(kmh + d))
   return (
-    <Modal open={open} onClose={onClose} icon={Speedometer} title={`Speed limit for ${v.plate}`}
-      description={current ? `Current limit: ${limitLabel(v, current)}.` : 'The truck has no speed limit now.'}
+    <Modal open={open} onClose={done ? undefined : onClose} icon={Speedometer} title={`Speed limit for ${v.plate}`} width={500}
+      description={current ? `Current limit: ${limitLabel(v, current)}` : 'No speed limit yet'}
       footer={<>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={bad || same} onClick={submit}>{setting.mode === 'road' ? 'Use road speed' : `Limit to ${bad ? '…' : setting.kmh} km/h`}</Button>
+        <Button onClick={onClose} disabled={done}>Cancel</Button>
+        <Button variant="primary" disabled={same || done} onClick={submit}>{mode === 'road' ? 'Use road speed' : `Lock at ${kmh} km/h`}</Button>
       </>}>
-      <div className="col" style={{ gap: 14 }}>
-        <Field label="Maximum speed">
-          <Seg value={mode} onChange={setMode} options={[{ value: 'road', label: 'Road speed' }, ...PRESETS.map((p) => ({ value: String(p), label: `${p}` })), { value: 'custom', label: 'Custom' }]} />
-        </Field>
-        {mode === 'custom' && (
-          <Field label="Custom limit" error={bad ? `Enter a whole number from ${SPEED_MIN} to ${SPEED_MAX}.` : null} hint={`${SPEED_MIN}–${SPEED_MAX} km/h`}>
-            <div className="row" style={{ gap: 8 }}><input className="input tnum" type="number" min={SPEED_MIN} max={SPEED_MAX} value={custom} onChange={(e) => setCustom(e.target.value)} style={{ width: 96 }} aria-label="Custom speed limit in km/h" data-autofocus /> km/h</div>
-          </Field>
+      <div className="col" style={{ gap: 12 }}>
+        <div className={`sl-stage ${done ? 'done' : ''}`}>
+          {mode === 'fixed' ? (
+            <>
+              <Dial kmh={kmh} onChange={(k) => !done && pickKmh(k)} now={speed} />
+              <div className="sl-readout">
+                <span key={kmh} className="sl-num tnum">{kmh}</span>
+                <span className="sl-unit">km/h max</span>
+                <span key={mood(kmh)} className="sl-mood" style={{ color: ink(kmh) }}>{mood(kmh)}</span>
+              </div>
+            </>
+          ) : (
+            <div className="sl-sign-wrap">
+              <div className="sl-sign"><span key={roadNow ?? 'x'} className="tnum">{roadNow ?? <Path size={40} weight="bold" />}</span></div>
+              <b style={{ fontSize: 15 }}>Follows every road’s limit</b>
+              <span className="subtle" style={{ fontSize: 12.5 }}>{roadNow ? `${roadNow} km/h on this road right now` : 'Picks up the road limit as soon as the truck moves'} · 60 in cities</span>
+            </div>
+          )}
+          {done && (
+            <div className="sl-locked" role="status">
+              {BURST.map((i) => <i key={i} style={{ '--a': `${(i / BURST.length) * 360}deg`, '--c': ['#16a34a', '#f59e0b', '#2563eb', '#e8590c'][i % 4] }} />)}
+              <span className="sl-stamp"><CheckCircle size={30} weight="fill" /></span>
+              <b>{mode === 'road' ? 'Road speed on' : `Locked at ${kmh} km/h`}</b>
+            </div>
+          )}
+        </div>
+        {(
+          <div className={`sl-controls ${mode === 'road' ? 'dim' : ''}`}>
+            <Button size="sm" icon={Minus} onClick={() => step(-5)} disabled={(mode === 'fixed' && kmh <= SPEED_MIN) || done} aria-label="5 km/h slower" />
+            <input type="range" min={SPEED_MIN} max={SPEED_MAX} step={5} value={kmh} onChange={(e) => pickKmh(Number(e.target.value))} disabled={done} aria-label="Speed limit in km/h" aria-valuetext={mode === 'road' ? 'Road speed' : `${kmh} km/h`} className="grow" />
+            <Button size="sm" icon={Plus} onClick={() => step(5)} disabled={(mode === 'fixed' && kmh >= SPEED_MAX) || done} aria-label="5 km/h faster" />
+          </div>
         )}
-        {same && <Callout tone="neutral">This is already the truck’s limit.</Callout>}
-        {!same && !bad && (
-          <Callout tone={slows ? 'warning' : 'info'} title={slows ? `The truck is at ${speed} km/h.` : 'How it works.'}>
-            {slows ? `It will slow down gradually to ${target} km/h. ` : ''}
-            {setting.mode === 'road'
-              ? <>The black box follows the posted truck limit of each road from the map, so the limit changes as the truck moves{v.live?.roadLimit ? ` (${v.live.roadLimit} km/h on the current road)` : ''}. </>
-              : <>The black box caps the engine, so the truck cannot go faster than {setting.kmh} km/h. </>}
-            It never brakes by itself.{v.driverId ? ' The driver gets a notification in the app.' : ''}
-          </Callout>
-        )}
-        {!v.device.online && <Callout tone="critical" title="Black box offline.">The change is saved and sent when the box reconnects. Until then, {current ? `${limitText(current)} stays` : 'the truck stays unlimited'}.</Callout>}
+        <div className="sl-chips">
+          <button type="button" className="road" aria-pressed={mode === 'road'} onClick={() => setMode('road')} disabled={done} style={{ '--c': '#d92d20' }}><Path size={15} weight="bold" />Road speed</button>
+          {PRESETS.map((p) => <button key={p} type="button" aria-pressed={mode === 'fixed' && kmh === p} onClick={() => pickKmh(p)} disabled={done} style={{ '--c': hue(p) }}>{p}</button>)}
+        </div>
+        {same && !done && <Callout tone="neutral">This is already the truck’s limit.</Callout>}
+        {!same && !done && slows && <Callout tone="warning" title={`The truck is at ${speed} km/h.`}>It will slow down gradually to {shown} km/h.</Callout>}
+        {!v.device.online && !done && <Callout tone="critical" title="Black box offline.">The change is saved and sent when the box reconnects. Until then, {current ? `${limitText(current)} stays` : 'the truck stays unlimited'}.</Callout>}
       </div>
     </Modal>
   )
