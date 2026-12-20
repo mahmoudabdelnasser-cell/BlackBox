@@ -184,7 +184,7 @@ button.list-row.active { background: var(--brand-50); }
 .sl-fill { fill: none; stroke-width: 14; stroke-linecap: round; transition: d .45s cubic-bezier(.34,1.56,.64,1), stroke .3s; }
 .sl-over { fill: none; stroke: var(--critical, #d92d20); stroke-width: 4; stroke-dasharray: 3 5; opacity: .7; }
 .sl-tick { stroke: var(--n-300, #c9ced6); stroke-width: 2; }
-.sl-tl { font-size: 9.5px; fill: var(--text-3); text-anchor: middle; font-weight: 600; }
+.sl-tl { font-size: 8.5px; fill: var(--text-3); text-anchor: middle; font-weight: 600; }
 .sl-now circle { fill: var(--n-700, #374151); }
 .sl-now text { font-size: 9px; font-weight: 700; fill: var(--n-700, #374151); text-anchor: middle; }
 .sl-needle { transform-origin: 120px 118px; transform-box: view-box; transition: transform .55s cubic-bezier(.34,1.56,.64,1); }
@@ -193,6 +193,13 @@ button.list-row.active { background: var(--brand-50); }
 .sl-knob { fill: #fff; stroke-width: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); transition: cx .45s cubic-bezier(.34,1.56,.64,1), cy .45s cubic-bezier(.34,1.56,.64,1); }
 .sl-gauge.dragging .sl-knob { transition: none; }
 .sl-readout { position: absolute; left: 0; right: 0; top: 45%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.sl-readout .sl-numin, .sl-readout .sl-numerr { pointer-events: auto; }
+.sl-numin { border: 0; background: transparent; color: inherit; text-align: center; padding: 0 2px; border-radius: 8px; border-bottom: 2px dashed transparent; font-family: inherit; cursor: text; transition: border-color .15s, background .15s; }
+.sl-numin:hover:not(:disabled) { border-bottom-color: var(--n-300, #c9ced6); }
+.sl-numin:focus { outline: none; background: var(--n-50, #f6f7f9); border-bottom-color: var(--brand-500); }
+.sl-numin.bad { color: var(--critical); animation: sl-shake .35s; }
+.sl-numerr { font-size: 11.5px; font-weight: 700; color: var(--critical); margin-top: 2px; }
+@keyframes sl-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .sl-num { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -.02em; animation: sl-pop .35s cubic-bezier(.34,1.56,.64,1); }
 .sl-unit { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
 .sl-mood { font-size: 12.5px; font-weight: 700; margin-top: 6px; animation: sl-rise .3s ease-out; }

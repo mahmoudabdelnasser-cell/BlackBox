@@ -32,7 +32,7 @@ export function SpeedLimitBadge({ v, none = <span className="subtle">No limit</s
 }
 
 // ---------- The speed limit dialog: a dial you can drag, a road that moves with the limit, a stamp when it locks in ----------
-const G = { cx: 120, cy: 118, r: 92, max: 140 }
+const G = { cx: 120, cy: 118, r: 92, max: 120 }
 const ang = (kmh) => 135 + (Math.min(G.max, Math.max(0, kmh)) / G.max) * 270
 const pt = (a, r = G.r) => [G.cx + r * Math.cos((a * Math.PI) / 180), G.cy + r * Math.sin((a * Math.PI) / 180)]
 const arc = (from, to, r = G.r) => { const [x1, y1] = pt(ang(from), r); const [x2, y2] = pt(ang(to), r); return `M${x1} ${y1} A${r} ${r} 0 ${ang(to) - ang(from) > 180 ? 1 : 0} 1 ${x2} ${y2}` }
@@ -40,6 +40,30 @@ const hue = (kmh) => `hsl(${Math.round(140 - ((Math.min(120, Math.max(30, kmh)) 
 const ink = (kmh) => `hsl(${Math.round(140 - ((Math.min(120, Math.max(30, kmh)) - 30) / 90) * 140)} 75% 32%)`
 const mood = (k) => k <= 40 ? 'Gentle crawl' : k <= 60 ? 'Easy cruise' : k <= 80 ? 'Steady haul' : k <= 100 ? 'Highway pace' : 'Fast lane'
 const snap = (k) => Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(k / 5) * 5))
+
+// The big number on the dial. Click it and type any whole speed from SPEED_MIN to SPEED_MAX; Enter or leaving the field applies it.
+function NumEdit({ value, onCommit, disabled }) {
+  const [draft, setDraft] = useState(null)
+  const [bad, setBad] = useState(false)
+  const commit = () => {
+    if (draft == null) return
+    const n = Number(draft)
+    if (draft !== '' && Number.isInteger(n) && n >= SPEED_MIN && n <= SPEED_MAX) { if (n !== value) onCommit(n); setBad(false) }
+    else { setBad(true); setTimeout(() => setBad(false), 1800) }
+    setDraft(null)
+  }
+  return (
+    <>
+      <input className={`sl-num sl-numin tnum ${bad ? 'bad' : ''}`} value={draft ?? String(value)} inputMode="numeric" maxLength={3} disabled={disabled}
+        aria-label={`Speed limit in km/h, ${SPEED_MIN} to ${SPEED_MAX}`} title="Type a speed"
+        onFocus={(e) => { setDraft(String(value)); requestAnimationFrame(() => e.target.select()) }}
+        onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, 3))}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } if (e.key === 'Escape') { e.stopPropagation(); setDraft(null); e.target.blur() } }}
+        onBlur={commit} style={{ width: `${Math.max(2, (draft ?? String(value)).length) + 0.6}ch` }} />
+      {bad && <span className="sl-numerr" role="alert">{SPEED_MIN}–{SPEED_MAX} km/h</span>}
+    </>
+  )
+}
 
 function Dial({ kmh, onChange, now, road }) {
   const ref = useRef(null)
@@ -54,7 +78,7 @@ function Dial({ kmh, onChange, now, road }) {
     if (a < 90) a += 360
     onChange(snap(((Math.min(405, Math.max(135, a)) - 135) / 270) * G.max))
   }
-  const ticks = [0, 20, 40, 60, 80, 100, 120, 140]
+  const ticks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
   const slow = now != null && now > kmh
   return (
     <svg ref={ref} viewBox="0 0 240 180" className={`sl-gauge ${drag ? 'dragging' : ''} ${road ? 'road' : ''}`} role="presentation"
@@ -113,7 +137,7 @@ export function SpeedLimitModal({ v, open, onClose }) {
             <>
               <Dial kmh={kmh} onChange={(k) => !done && pickKmh(k)} now={speed} />
               <div className="sl-readout">
-                <span key={kmh} className="sl-num tnum">{kmh}</span>
+                <NumEdit value={kmh} onCommit={pickKmh} disabled={done} />
                 <span className="sl-unit">km/h max</span>
                 <span key={mood(kmh)} className="sl-mood" style={{ color: ink(kmh) }}>{mood(kmh)}</span>
               </div>
@@ -123,7 +147,7 @@ export function SpeedLimitModal({ v, open, onClose }) {
               {/* Road speed: the dial follows the road's limit and is locked, so it cannot be dragged */}
               <Dial kmh={roadShown} now={speed} road />
               <div className="sl-readout">
-                <span key={`r${roadShown}`} className="sl-num tnum">{roadShown}</span>
+                <NumEdit value={roadShown} onCommit={pickKmh} disabled={done} />
                 <span className="sl-unit">{roadNow ? 'km/h · this road' : 'km/h · city roads'}</span>
                 <span className="sl-lockpill" role="img" aria-label="Locked to road speed"><Lock size={20} weight="fill" /></span>
               </div>
