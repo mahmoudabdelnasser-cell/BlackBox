@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import {
-  SquaresFour, MapTrifold, Truck, IdentificationCard, Path, Waveform, Siren, Gauge, Wrench, BellRinging, ChartBar, GearSix,
+  SquaresFour, MapTrifold, Truck, Cpu, IdentificationCard, Path, Waveform, Gauge, BellRinging, ChartBar, GearSix,
   MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut,
 } from '@phosphor-icons/react'
 import { useFleet } from '../data/store.jsx'
@@ -14,16 +14,15 @@ export const NAV = [
   ] },
   { group: 'Fleet', items: [
     { to: '/admin/vehicles', label: 'Vehicles', icon: Truck },
+    { to: '/admin/devices', label: 'Black boxes', icon: Cpu, count: 'devices' },
     { to: '/admin/drivers', label: 'Drivers', icon: IdentificationCard, count: 'drivers' },
     { to: '/admin/trips', label: 'Trips & Routes', icon: Path, count: 'trips' },
   ] },
   { group: 'Safety', items: [
     { to: '/admin/audio', label: 'Audio Recordings', icon: Waveform },
-    { to: '/admin/incidents', label: 'Incidents', icon: Siren, count: 'incidents' },
     { to: '/admin/behavior', label: 'Driving Behavior', icon: Gauge },
   ] },
   { group: 'Operations', items: [
-    { to: '/admin/maintenance', label: 'Maintenance & Diagnostics', icon: Wrench },
     { to: '/admin/alerts', label: 'Alerts & Notifications', icon: BellRinging, count: 'alerts' },
     { to: '/admin/reports', label: 'Reports & Analytics', icon: ChartBar },
   ] },
@@ -45,16 +44,16 @@ function GlobalSearch() {
     if (s.length < 2) return null
     return {
       Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.make} ${v.model}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/admin/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
+      'Black boxes': db.devices.filter((d) => `${d.serial} ${d.qr.code}`.toLowerCase().includes(s)).slice(0, 3).map((d) => ({ to: `/admin/devices/${d.id}`, title: d.serial, sub: d.label, icon: Cpu })),
       Drivers: db.drivers.filter((d) => `${d.name} ${d.id} ${d.phone}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/admin/drivers/${d.id}`, title: d.name, sub: d.id, icon: IdentificationCard })),
       Trips: db.trips.filter((t) => t.id.toLowerCase().includes(s)).slice(0, 3).map((t) => ({ to: `/admin/trips/${t.id}`, title: t.id, sub: t.status, icon: Path })),
-      Incidents: db.incidents.filter((i) => `${i.id} ${i.label}`.toLowerCase().includes(s)).slice(0, 3).map((i) => ({ to: `/admin/incidents/${i.id}`, title: i.id, sub: i.label, icon: Siren })),
     }
   }, [q, db])
   const any = res && Object.values(res).some((a) => a.length)
   return (
     <div className="gsearch search" ref={ref} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <MagnifyingGlass size={15} />
-      <input className="input" placeholder="Search plates, drivers, trips, incidents…" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} aria-label="Global search" style={{ height: 36, background: 'var(--n-50)' }} />
+      <input className="input" placeholder="Search plates, drivers, trips, black boxes…" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} aria-label="Global search" style={{ height: 36, background: 'var(--n-50)' }} />
       <span className="kbd hide-sm" style={{ position: 'absolute', insetInlineEnd: 10, top: 9 }}>Ctrl K</span>
       {open && res && (
         <div className="gsearch-results">
@@ -84,11 +83,11 @@ export default function AdminLayout() {
 
   const counts = {
     alerts: db.alerts.filter((a) => a.status === 'new').length,
-    incidents: db.incidents.filter((i) => ['new', 'acknowledged', 'investigating'].includes(i.status)).length,
     drivers: db.drivers.filter((d) => d.identity === 'pending' || d.license === 'pending' || d.license === 'expired').length,
     trips: db.trips.filter((t) => t.status === 'active').length,
+    devices: db.devices.filter((d) => d.configState.status === 'pending' || (d.status === 'installed' && !d.online)).length,
   }
-  const online = db.vehicles.filter((v) => v.device.online).length
+  const online = db.vehicles.filter((v) => v.device?.online).length
 
   return (
     <div className={`shell ${navOpen ? 'nav-open' : ''}`} onClick={(e) => navOpen && e.target === e.currentTarget && setNavOpen(false)}>

@@ -4,16 +4,15 @@ import AdminLayout from './admin/AdminLayout.jsx'
 import Dashboard from './admin/pages/Dashboard.jsx'
 import LiveTracking from './admin/pages/LiveTracking.jsx'
 import Vehicles from './admin/pages/Vehicles.jsx'
+import Devices from './admin/pages/Devices.jsx'
+import DeviceProfile from './admin/pages/DeviceProfile.jsx'
 import VehicleProfile from './admin/pages/VehicleProfile.jsx'
 import Drivers from './admin/pages/Drivers.jsx'
 import DriverProfile from './admin/pages/DriverProfile.jsx'
 import Trips from './admin/pages/Trips.jsx'
 import TripProfile from './admin/pages/TripProfile.jsx'
 import Audio from './admin/pages/Audio.jsx'
-import Incidents from './admin/pages/Incidents.jsx'
-import IncidentProfile from './admin/pages/IncidentProfile.jsx'
 import Behavior from './admin/pages/Behavior.jsx'
-import Maintenance from './admin/pages/Maintenance.jsx'
 import Alerts from './admin/pages/Alerts.jsx'
 import Reports from './admin/pages/Reports.jsx'
 import Settings from './admin/pages/Settings.jsx'
@@ -59,15 +58,14 @@ export default function App() {
           <Route path="live" element={<LiveTracking />} />
           <Route path="vehicles" element={<Vehicles />} />
           <Route path="vehicles/:id" element={<VehicleProfile />} />
+          <Route path="devices" element={<Devices />} />
+          <Route path="devices/:id" element={<DeviceProfile />} />
           <Route path="drivers" element={<Drivers />} />
           <Route path="drivers/:id" element={<DriverProfile />} />
           <Route path="trips" element={<Trips />} />
           <Route path="trips/:id" element={<TripProfile />} />
           <Route path="audio" element={<Audio />} />
-          <Route path="incidents" element={<Incidents />} />
-          <Route path="incidents/:id" element={<IncidentProfile />} />
           <Route path="behavior" element={<Behavior />} />
-          <Route path="maintenance" element={<Maintenance />} />
           <Route path="alerts" element={<Alerts />} />
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />

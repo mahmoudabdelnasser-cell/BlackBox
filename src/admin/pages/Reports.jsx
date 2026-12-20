@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
-  ChartBar, Truck, Path, IdentificationCard, Warning, Clock, Siren, Waveform, WifiHigh, Wrench, DownloadSimple, FilePdf, FileXls, CalendarBlank,
+  ChartBar, Truck, Path, IdentificationCard, Warning, Clock, Waveform, WifiHigh, DownloadSimple, FilePdf, FileXls, CalendarBlank,
 } from '@phosphor-icons/react'
 import { useFleet } from '../../data/store.jsx'
 import { PageHeader, Card, Select, Button, Badge, DataTable, useToast, KPI } from '../../ds/index.jsx'
@@ -15,10 +15,8 @@ const REPORTS = [
   { id: 'violations', label: 'Driving violations', icon: Warning },
   { id: 'activity', label: 'Vehicle activity', icon: ChartBar },
   { id: 'downtime', label: 'Vehicle downtime', icon: Clock },
-  { id: 'incidents', label: 'Incident report', icon: Siren },
   { id: 'audio', label: 'Audio recording activity', icon: Waveform },
   { id: 'devices', label: 'Device availability', icon: WifiHigh },
-  { id: 'maintenance', label: 'Maintenance & diagnostics', icon: Wrench },
 ]
 
 export default function Reports() {
@@ -63,15 +61,9 @@ export default function Reports() {
     activity: <Card title="Distance by vehicle" sub="km in period"><BarChart labels={db.vehicles.map((v) => v.plate.split(' ')[1])} series={[{ name: 'Distance', data: per(db.vehicles, 'vehicleId').map((r) => r.km) }]} unit="" /></Card>,
     downtime: (
       <>
-        <div className="kpis"><KPI label="Total downtime" value="146 h" sub="Maintenance + device offline" /><KPI label="Maintenance" value="98 h" /><KPI label="Device offline" value="48 h" /><KPI label="Longest" value="KBL 9047" sub="Fuel system fault" /></div>
-        <Card title="Downtime hours by cause"><BarChart labels={weeks} stacked series={[{ name: 'Maintenance', data: [12, 18, 9, 22, 15, 22] }, { name: 'Device offline', data: [4, 6, 10, 3, 9, 16] }]} unit=" h" /></Card>
+        <div className="kpis"><KPI label="Total downtime" value="124 h" sub="Out of service + device offline" /><KPI label="Out of service" value="76 h" /><KPI label="Device offline" value="48 h" /><KPI label="Longest" value="KBL 9047" sub="Out of service" /></div>
+        <Card title="Downtime hours by cause"><BarChart labels={weeks} stacked series={[{ name: 'Out of service', data: [9, 14, 7, 17, 12, 17] }, { name: 'Device offline', data: [4, 6, 10, 3, 9, 16] }]} unit=" h" /></Card>
       </>
-    ),
-    incidents: (
-      <div className="g-2">
-        <Card title="Incidents by type"><Donut data={Object.entries(db.incidents.reduce((a, i) => { a[i.label] = (a[i.label] || 0) + 1; return a }, {})).slice(0, 5).map(([l, v]) => ({ label: l, value: v }))} centerSub="incidents" /></Card>
-        <Card title="Time to resolve" sub="Median hours, by severity"><BarList data={[{ label: 'Critical', value: 2.4 }, { label: 'High', value: 5.1 }, { label: 'Medium', value: 19 }]} unit=" h" /></Card>
-      </div>
     ),
     audio: (
       <div className="g-2">
@@ -81,11 +73,10 @@ export default function Reports() {
     ),
     devices: (
       <>
-        <div className="kpis"><KPI label="Average availability" value="97.2%" /><KPI label="Online now" value={db.vehicles.filter((v) => v.device.online).length} /><KPI label="Outages" value={7} /><KPI label="Tamper events" value={1} /></div>
+        <div className="kpis"><KPI label="Average availability" value="97.2%" /><KPI label="Online now" value={db.vehicles.filter((v) => v.device?.online).length} /><KPI label="Outages" value={7} /><KPI label="Tamper events" value={1} /></div>
         <Card title="Daily device availability"><LineChart labels={weeks} series={[{ name: 'Availability', data: [98, 97, 99, 96, 97, 95] }]} unit="%" min={90} max={100} /></Card>
       </>
     ),
-    maintenance: <Card title="Maintenance cost by month" sub="EGP"><BarChart labels={['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']} series={[{ name: 'Cost (k EGP)', data: [42, 38, 55, 47, 61, 33] }]} /></Card>,
   }[rep]
 
   return (

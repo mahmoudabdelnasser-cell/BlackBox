@@ -5,7 +5,7 @@ import {
   Lifebuoy, SignOut, Translate, CaretRight, CircleNotch, Lock, Cpu, Hourglass, ArrowClockwise, Info, NavigationArrow, Prohibit, MapPinSimpleArea, FlagCheckered as Flag,
 } from '@phosphor-icons/react'
 import FleetMap from '../ds/FleetMap.jsx'
-import { QrArt } from '../admin/pages/VehicleProfile.jsx'
+import { QrArt } from '../ds/QrArt.jsx'
 import { CITIES, along } from '../data/geo.js'
 import { ROUTES } from '../data/seed.js'
 import { tripProgress, useNow } from '../data/store.jsx'
@@ -377,9 +377,10 @@ export function Failure(c) {
   const { kind, plate, km } = c.params
   const F = {
     unavailable: { icon: Truck, tone: 'serious', title: c.t('unavailTitle'), sub: c.t('unavailSub', { plate }) },
-    maintenance: { icon: Wrench, tone: 'serious', title: c.t('maintTitle'), sub: c.t('maintSub', { plate }) },
+    outOfService: { icon: Prohibit, tone: 'serious', title: c.t('maintTitle'), sub: c.t('maintSub', { plate }) },
     deactivated: { icon: Prohibit, tone: 'critical', title: c.t('deactTitle'), sub: c.t('deactSub') },
     invalid: { icon: QrCode, tone: 'critical', title: c.t('invalidTitle'), sub: c.t('invalidSub') },
+    notInstalled: { icon: Cpu, tone: 'serious', title: c.t('notInstalledTitle'), sub: c.t('notInstalledSub') },
     deviceOffline: { icon: Cpu, tone: 'critical', title: c.t('offlineTitle'), sub: c.t('offlineSub', { plate }) },
     tooFar: { icon: MapPin, tone: 'warning', title: c.t('farTitle'), sub: c.t('farSub', { km: localNum(c.lang, km), plate }) },
     gps: { icon: NavigationArrow, tone: 'warning', title: c.t('gpsTitle'), sub: c.t('gpsSub') },
@@ -428,7 +429,6 @@ export function Active(c) {
         </div>
         <div className="mini-map"><FleetMap compact legend={false} labels={false} height="100%" fit={route.path} vehicles={[{ id: v.id, plate: v.plate, live: { at: pos.at, heading: pos.heading, motion: 'moving' } }]} selectedId={v.id} routes={[{ path: route.path, travelled: route.path.slice(0, pos.segment + 1).concat([pos.at]) }]} /></div>
         <div className="row" style={{ gap: 10 }}>
-          <Btn kind="secondary" icon={Warning} onClick={() => c.sheet('report')}>{c.t('report')}</Btn>
           <Btn kind="secondary" icon={Phone} onClick={() => c.go('help')}>{c.t('support')}</Btn>
         </div>
       </div>
@@ -621,29 +621,7 @@ export function Sheets(c) {
       </div>
     </div>
   )
-  if (c.sheetName === 'reportSent') return (
-    <div className="dsheet-bg" role="dialog" aria-modal="true"><div className="dsheet"><div className="grab" />
-      <div className="dicon tone-good" style={{ width: 72, height: 72 }}><CheckCircle size={40} weight="fill" /></div>
-      <div style={{ fontSize: 23, fontWeight: 750, textAlign: 'center' }}>{c.t('reportSent')}</div>
-      <div className="d-sub" style={{ textAlign: 'center' }}>{c.t('reportSentSub')}</div>
-      <Btn onClick={close}>{c.t('ok')}</Btn>
-    </div></div>
-  )
-  // report
-  const opts = [['breakdown', 'rBreakdown', Wrench], ['accident', 'rAccident', Siren], ['security', 'rSecurity', ShieldWarning], ['health', 'rHealth', FirstAidKit], ['other', 'rOther', DotsThreeCircle]]
-  return (
-    <div className="dsheet-bg" role="dialog" aria-modal="true" aria-label={c.t('reportTitle')} onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="dsheet"><div className="grab" />
-        <div style={{ fontSize: 23, fontWeight: 750 }}>{c.t('reportTitle')}</div>
-        <div className="tile-grid">
-          {opts.map(([k, l, Icon]) => <button key={k} className={`tile ${k === 'security' || k === 'accident' ? 'danger' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)} style={k === 'other' ? { gridColumn: 'span 2', minHeight: 64, flexDirection: 'row' } : undefined}><Icon size={32} weight="duotone" color={k === 'security' || k === 'accident' ? 'var(--critical)' : 'var(--brand-500)'} />{c.t(l)}</button>)}
-        </div>
-        {kind && <textarea className="dinput" style={{ height: 84, paddingTop: 12 }} placeholder={c.t('addNote')} value={note} onChange={(e) => setNote(e.target.value)} />}
-        <Btn kind={kind === 'security' || kind === 'accident' ? 'danger' : 'primary'} disabled={!kind} onClick={() => { c.report(kind, note); setKind(null); setNote(''); c.sheet('reportSent') }}>{c.t('send')}</Btn>
-        <Btn kind="ghost" onClick={close}>{c.t('cancel')}</Btn>
-      </div>
-    </div>
-  )
+  return null
 }
 
 // ---------- Bottom nav ----------

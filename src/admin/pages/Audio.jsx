@@ -30,7 +30,7 @@ export default function Audio() {
         actions={<Badge tone="warning" icon={Lock}>Restricted · every access is logged</Badge>} />
       <div className="g-3">
         {Object.entries(DEVICE_MODELS).map(([k, m]) => {
-          const n = db.vehicles.filter((v) => v.device.model === k).length
+          const n = db.vehicles.filter((v) => v.device?.model === k).length
           return (
             <Card key={k} title={m.label} sub={`${n} vehicles`}>
               <KV compact items={[['Recording mode', m.audio === 'continuous' ? 'Continuous + event-tagged' : 'Event-triggered only'], ['Remote request', m.remoteAudio ? <Badge tone="good">Supported</Badge> : <Badge tone="neutral">Not supported</Badge>], ['Retention', '90 days, then deleted']]} />
@@ -53,7 +53,7 @@ export default function Audio() {
             }
             columns={[
               { key: 'id', header: 'Recording', render: (r) => <span className="mono" style={{ fontWeight: 600 }}>{r.id}</span> },
-              { key: 'v', header: 'Vehicle', sort: (r) => V[r.vehicleId]?.plate, render: (r) => <VehicleCell v={V[r.vehicleId]} sub={V[r.vehicleId]?.device.label} /> },
+              { key: 'v', header: 'Vehicle', sort: (r) => V[r.vehicleId]?.plate, render: (r) => <VehicleCell v={V[r.vehicleId]} sub={V[r.vehicleId]?.device?.label} /> },
               { key: 'd', header: 'Driver', render: (r) => <DriverCell d={D[r.driverId]} /> },
               { key: 'trip', header: 'Trip', render: (r) => <TripLink id={r.tripId} /> },
               { key: 'at', header: 'Date & time', sort: (r) => r.at, render: (r) => <span className="tnum">{fmtDateTime(r.at)}</span> },
@@ -87,11 +87,11 @@ export default function Audio() {
               {rec.status === 'requested' && <Callout tone="info">Requested from the device. It will upload when the truck has a signal.</Callout>}
               {rec.status === 'expired' && <Callout tone="neutral">Deleted after the 90-day retention period.</Callout>}
               {rec.status === 'failed' && (
-                <Callout tone="critical" action={V[rec.vehicleId].device.remoteAudio ? <Button size="sm" icon={CloudArrowDown} onClick={() => setReq(rec)}>Request again</Button> : null}>
-                  Upload from the device failed. {V[rec.vehicleId].device.remoteAudio ? 'You can request it again.' : 'This device model does not support remote requests.'}
+                <Callout tone="critical" action={V[rec.vehicleId].device?.remoteAudio ? <Button size="sm" icon={CloudArrowDown} onClick={() => setReq(rec)}>Request again</Button> : null}>
+                  Upload from the device failed. {V[rec.vehicleId].device?.remoteAudio ? 'You can request it again.' : 'This device model does not support remote requests.'}
                 </Callout>
               )}
-              <KV items={[['Vehicle', <VehicleCell v={V[rec.vehicleId]} />], ['Driver', <DriverCell d={D[rec.driverId]} />], ['Trip', <TripLink id={rec.tripId} />], ['Duration', fmtSec(rec.durationS)], ['Type', rec.kind === 'event' ? 'Event-triggered' : 'Continuous segment'], ['File size', `${rec.sizeMb} MB`], ['Linked incident', rec.incidentId || '—'], ['Deleted on', fmtDateTime(rec.at + rec.retentionDays * 86400000)]]} />
+              <KV items={[['Vehicle', <VehicleCell v={V[rec.vehicleId]} />], ['Driver', <DriverCell d={D[rec.driverId]} />], ['Trip', <TripLink id={rec.tripId} />], ['Duration', fmtSec(rec.durationS)], ['Type', rec.kind === 'event' ? 'Event-triggered' : 'Continuous segment'], ['File size', `${rec.sizeMb} MB`], ['Deleted on', fmtDateTime(rec.at + rec.retentionDays * 86400000)]]} />
               <div>
                 <div className="label" style={{ marginBottom: 8 }}>Access history</div>
                 {db.audit.filter((a) => a.target === rec.id).length === 0 ? <span className="subtle">Nobody has accessed this recording.</span> :
@@ -103,7 +103,7 @@ export default function Audio() {
       </Drawer>
       <Modal open={!!req} onClose={() => setReq(null)} icon={CloudArrowDown} title={`Request ${req?.id} from the device?`} description="The black box uploads the recording the next time it has a signal. The request is logged."
         footer={<><Button onClick={() => setReq(null)}>Cancel</Button><Button variant="primary" disabled={reason.trim().length < 5} onClick={() => { actions.recordingAction(req.id, 'requested', reason); setReq(null); setReason(''); toast('Recording requested', 'You will be notified when it is ready.', 'info') }}>Request recording</Button></>}>
-        <Field label="Reason" required><input className="input" data-autofocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Incident INC-3107 investigation" /></Field>
+        <Field label="Reason" required><input className="input" data-autofocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Complaint CMP-2207 review" /></Field>
       </Modal>
     </>
   )

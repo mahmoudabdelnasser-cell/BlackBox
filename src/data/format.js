@@ -31,7 +31,7 @@ export const num = (n) => (n == null ? '—' : n.toLocaleString('en-US'))
 export const VEHICLE_STATUS = {
   on_trip: { label: 'On trip', tone: 'info' },
   available: { label: 'Available', tone: 'good' },
-  maintenance: { label: 'In maintenance', tone: 'warning' },
+  out_of_service: { label: 'Out of service', tone: 'warning' },
   inactive: { label: 'Inactive', tone: 'neutral' },
 }
 export const MOTION = {
@@ -73,13 +73,6 @@ export const SEVERITY = {
   high: { label: 'High', tone: 'serious' },
   critical: { label: 'Critical', tone: 'critical' },
 }
-export const INCIDENT_STATUS = {
-  new: { label: 'New', tone: 'critical' },
-  acknowledged: { label: 'Acknowledged', tone: 'serious' },
-  investigating: { label: 'Under investigation', tone: 'warning' },
-  resolved: { label: 'Resolved', tone: 'good' },
-  closed: { label: 'Closed', tone: 'neutral' },
-}
 export const ALERT_STATUS = {
   new: { label: 'New', tone: 'critical' },
   acknowledged: { label: 'Acknowledged', tone: 'warning' },
@@ -104,7 +97,9 @@ export const AUDIT_LABEL = {
   played: 'Played recording', downloaded: 'Downloaded recording', requested: 'Requested recording from device',
   override_end_trip: 'Ended trip (admin override)', verified_identity: 'Verified identity', rejected_identity: 'Rejected identity',
   valid_license: 'Approved driving license', rejected_license: 'Rejected driving license', expired_license: 'Marked license expired',
-  suspended: 'Suspended driver', reactivated: 'Reactivated driver', deactivated_qr: 'Deactivated vehicle QR', activated_qr: 'Activated vehicle QR', invited: 'Invited driver',
+  suspended: 'Suspended driver', reactivated: 'Reactivated driver', deactivated_qr: 'Deactivated black box QR', activated_qr: 'Activated black box QR', reissued_qr: 'Reissued black box QR', invited: 'Invited driver',
+  listened_live: 'Listened to live cabin audio', assigned_device: 'Installed black box', removed_device: 'Removed black box', added_device: 'Added black box to stock',
+  device_status: 'Changed black box status', config_changed: 'Changed black box configuration', added_vehicle: 'Added vehicle',
 }
 
 export function scoreTone(s) {
@@ -122,3 +117,19 @@ export function riskLabel(s) {
   return 'Severe risk'
 }
 export const initials = (name) => name.split(' ').slice(0, 2).map((p) => p[0]).join('')
+
+export const DEVICE_STATUS = {
+  installed: { label: 'Installed', tone: 'good' },
+  in_stock: { label: 'In stock', tone: 'info' },
+  faulty: { label: 'Faulty', tone: 'critical' },
+  retired: { label: 'Retired', tone: 'neutral' },
+}
+export const CONFIG_STATE = {
+  applied: { label: 'Applied', tone: 'good' },
+  pending: { label: 'Waiting for device', tone: 'warning' },
+}
+export const DEVICE_EVENT = {
+  installed: 'Installed in', removed: 'Removed from', received: 'Received into stock', marked_faulty: 'Marked faulty', retired: 'Retired',
+  returned_to_stock: 'Returned to stock', config_sent: 'Configuration sent', config_applied: 'Configuration applied',
+  qr_activated: 'QR code activated', qr_deactivated: 'QR code deactivated', qr_reissued: 'New QR code issued',
+}

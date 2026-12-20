@@ -103,7 +103,7 @@ export default function Settings() {
                 <Row title="Continuous recording" desc="Only BX-700 Pro devices support continuous recording. Other models ignore this setting." cond><Toggle checked={au.continuous} onChange={set(au, setAu, 'continuous')} label="Continuous" /></Row>
                 <Row title="Event-triggered recording" desc="Record 60 s before and after SOS, collision and harsh events." cond><Toggle checked={au.events} onChange={set(au, setAu, 'events')} label="Event" /></Row>
                 <Row title="Allow remote requests" desc="Ask a device to upload a stored recording. BX-700 Pro only." cond><Toggle checked={au.remote} onChange={set(au, setAu, 'remote')} label="Remote" /></Row>
-                <Row title="Retention period" desc="Recordings are deleted automatically after this period unless linked to an open incident."><Select value={au.retention} onChange={set(au, setAu, 'retention')} width={130} options={[{ value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: '180', label: '180 days' }]} /></Row>
+                <Row title="Retention period" desc="Recordings are deleted automatically after this period unless an administrator places them on hold."><Select value={au.retention} onChange={set(au, setAu, 'retention')} width={130} options={[{ value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: '180', label: '180 days' }]} /></Row>
                 <Row title="Require a reason before listening"><Toggle checked={au.reason} onChange={set(au, setAu, 'reason')} label="Require reason" /></Row>
                 <Row title="Who can download"><Select value={au.download} onChange={set(au, setAu, 'download')} width={200} options={[{ value: 'managers', label: 'Fleet managers only' }, { value: 'safety', label: 'Managers + safety officers' }, { value: 'none', label: 'Nobody' }]} /></Row>
               </Card>
@@ -118,7 +118,7 @@ export default function Settings() {
                 <div className="table-wrap"><table className="table">
                   <thead><tr><th>Permission</th>{['Fleet Manager', 'Safety Officer', 'Operations Supervisor', 'Compliance Lead'].map((r) => <th key={r} style={{ textAlign: 'center' }}>{r}</th>)}</tr></thead>
                   <tbody>
-                    {[['View live tracking', 1, 1, 1, 1], ['Play audio recordings', 1, 1, 0, 0], ['Download audio recordings', 1, 0, 0, 0], ['Request recordings from devices', 1, 1, 0, 0], ['Verify driver documents', 1, 0, 0, 1], ['Suspend drivers', 1, 0, 0, 1], ['End trips (override)', 1, 0, 1, 0], ['Manage vehicles & QR codes', 1, 0, 1, 0], ['Manage incidents', 1, 1, 1, 0], ['Change settings', 1, 0, 0, 0]].map(([p, ...r]) => (
+                    {[['View live tracking', 1, 1, 1, 1], ['Play audio recordings', 1, 1, 0, 0], ['Download audio recordings', 1, 0, 0, 0], ['Request recordings from devices', 1, 1, 0, 0], ['Verify driver documents', 1, 0, 0, 1], ['Suspend drivers', 1, 0, 0, 1], ['End trips (override)', 1, 0, 1, 0], ['Manage vehicles & black boxes', 1, 0, 1, 0], ['Change settings', 1, 0, 0, 0]].map(([p, ...r]) => (
                       <tr key={p}><td>{p}</td>{r.map((x, i) => <td key={i} style={{ textAlign: 'center' }}>{x ? <Check size={16} weight="bold" color="var(--good-ink)" aria-label="Allowed" /> : <Minus size={16} color="var(--n-300)" aria-label="Not allowed" />}</td>)}</tr>
                     ))}
                   </tbody>

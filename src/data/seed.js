@@ -41,6 +41,16 @@ export const DEVICE_MODELS = {
   'BX-300': { label: 'BX-300 Lite', audio: 'event', remoteAudio: false, canbus: false, fuel: false, temp: false, collision: false, backupBattery: false },
 }
 
+export function defaultConfig(model) {
+  const c = DEVICE_MODELS[model]
+  return {
+    audioMode: c.audio === 'continuous' ? 'continuous' : 'event', segmentMin: 30, preEventS: 30, postEventS: 60,
+    liveListening: c.remoteAudio, micGain: 'normal',
+    gpsIntervalS: 10, overspeedKmh: 80, harshBrakeG: 0.45, harshAccelG: 0.35, sharpTurnG: 0.4, idleAlertMin: 10,
+    collisionG: c.collision ? 2.5 : null, tamperAlerts: true, canbus: c.canbus, uploadOver: 'cellular', sleepAfterMin: 30,
+  }
+}
+
 const V = [
   // id, plate, make, model, type, year, device model, status, route (if on trip)
   ['V-101', 'QSN 4821', 'Mercedes-Benz', 'Actros 3344', 'Tractor unit', 2022, 'BX-700', 'on_trip', 'cairo-alex'],
@@ -52,7 +62,7 @@ const V = [
   ['V-107', 'WDR 6142', 'Iveco', 'S-Way 480', 'Tractor unit', 2024, 'BX-700', 'available', null],
   ['V-108', 'HMT 8820', 'Volvo', 'FMX 460', 'Tipper', 2021, 'BX-500', 'available', null],
   ['V-109', 'ZQR 1153', 'MAN', 'TGS 33.400', 'Tipper', 2019, 'BX-300', 'available', null],
-  ['V-110', 'KBL 9047', 'Scania', 'G410', 'Tanker', 2020, 'BX-500', 'maintenance', null],
+  ['V-110', 'KBL 9047', 'Scania', 'G410', 'Tanker', 2020, 'BX-500', 'out_of_service', null],
   ['V-111', 'PSL 4415', 'Mercedes-Benz', 'Actros 1845', 'Refrigerated', 2023, 'BX-700', 'available', null],
   ['V-112', 'GNE 2671', 'DAF', 'CF 450', 'Flatbed', 2019, 'BX-300', 'inactive', null],
   ['V-113', 'AYM 3398', 'Volvo', 'FH 500', 'Tractor unit', 2022, 'BX-700', 'available', null],
@@ -101,11 +111,10 @@ export function buildSeed(now = Date.now()) {
   const drivers = []
   const trips = []
   const alerts = []
-  const incidents = []
   const recordings = []
-  const maintenance = []
   const audit = []
   const notifications = []
+  const devices = []
 
   // ---------- Drivers ----------
   DRIVERS_RAW.forEach(([id, name, nameAr, phone, identity, license, status, expiryDays], i) => {
@@ -148,21 +157,7 @@ export function buildSeed(now = Date.now()) {
       odometer: Math.round(between(84000, 612000)),
       engineHours: Math.round(between(3800, 21000)),
       safetyScore: Math.round(between(68, 95)),
-      qr: { code: `BBX-QR-${id.slice(2)}-${(7340 + i * 37).toString(16).toUpperCase()}`, status: id === 'V-112' ? 'deactivated' : 'active', issued: now - between(60, 400) * DAY },
-      device: {
-        serial, model: devModel, ...caps,
-        firmware: devModel === 'BX-700' ? '4.2.1' : devModel === 'BX-500' ? '3.8.4' : '2.6.0',
-        online: deviceOnline,
-        lastComm: deviceOnline ? now - between(4, 50) * 1000 : now - (id === 'V-112' ? 9 * DAY : 3.4 * HOUR),
-        installedAt: now - between(90, 700) * DAY,
-        installedBy: pick(['TechServ Egypt – Eng. Samy', 'In-house – Workshop A', 'TechServ Egypt – Eng. Adel']),
-        power: !deviceOnline ? 'unknown' : id === 'V-108' ? 'backup' : 'main',
-        mainVoltage: deviceOnline ? +between(24.1, 27.9).toFixed(1) : null,
-        backupBattery: caps.backupBattery ? Math.round(between(62, 100)) : null,
-        signal: deviceOnline ? pick(['strong', 'strong', 'good', 'weak']) : 'none',
-        gpsFix: deviceOnline,
-        tamper: id === 'V-108' ? 'Casing opened 2 days ago' : null,
-      },
+      deviceId: serial,
       diag: caps.canbus ? {
         engine: id === 'V-110' ? 'fault' : 'ok',
         battery: +between(24.2, 27.6).toFixed(1),
@@ -176,6 +171,54 @@ export function buildSeed(now = Date.now()) {
       } : null,
       driverId: null,
       tripId: null,
+    })
+    devices.push({
+      id: serial, serial, model: devModel, ...caps,
+      firmware: devModel === 'BX-700' ? '4.2.1' : devModel === 'BX-500' ? '3.8.4' : '2.6.0',
+      online: deviceOnline,
+      lastComm: deviceOnline ? now - between(4, 50) * 1000 : now - (id === 'V-112' ? 9 * DAY : 3.4 * HOUR),
+      installedAt: now - between(90, 700) * DAY,
+      installedBy: pick(['TechServ Egypt – Eng. Samy', 'In-house – Workshop A', 'TechServ Egypt – Eng. Adel']),
+      power: !deviceOnline ? 'unknown' : id === 'V-108' ? 'backup' : 'main',
+      mainVoltage: deviceOnline ? +between(24.1, 27.9).toFixed(1) : null,
+      backupBattery: caps.backupBattery ? Math.round(between(62, 100)) : null,
+      signal: deviceOnline ? pick(['strong', 'strong', 'good', 'weak']) : 'none',
+      gpsFix: deviceOnline,
+      tamper: id === 'V-108' ? 'Casing opened 2 days ago' : null,
+      vehicleId: id, status: 'installed',
+      qr: { code: `BBX-QR-${serial.slice(-5)}-${(7340 + i * 37).toString(16).toUpperCase()}`, status: id === 'V-112' ? 'deactivated' : 'active', issued: now - between(60, 400) * DAY },
+      sim: { iccid: `8920${(2011450000 + i * 7919).toString()}`, carrier: pick(['Vodafone EG', 'Orange EG', 'Etisalat by e&']), dataMb: Math.round(between(180, 2400)) },
+      config: defaultConfig(devModel),
+      configState: { status: 'applied', version: 3, at: now - between(5, 60) * DAY, by: 'ADM-03' },
+      history: [],
+    })
+    const dv = devices[devices.length - 1]
+    dv.history.push({ at: dv.installedAt, action: 'installed', vehicleId: id, by: 'ADM-03', note: `Installed by ${dv.installedBy}` })
+  })
+
+  // A box that moved trucks, a pending config change, spare stock and a returned unit.
+  devices.find((d) => d.vehicleId === 'V-108').history.unshift({ at: now - 420 * DAY, action: 'installed', vehicleId: 'V-114', by: 'ADM-03', note: 'First installation' }, { at: now - 300 * DAY, action: 'removed', vehicleId: 'V-114', by: 'ADM-03', note: 'Moved to HMT 8820 after its unit failed' })
+  const v109 = devices.find((d) => d.vehicleId === 'V-109')
+  v109.config.gpsIntervalS = 5
+  v109.configState = { status: 'pending', version: 4, at: now - 3 * HOUR, by: 'ADM-01' }
+  const spare = [
+    ['BBX-700-25101', 'BX-700', 'in_stock', 'Delivered by TechServ Egypt'],
+    ['BBX-700-25102', 'BX-700', 'in_stock', 'Delivered by TechServ Egypt'],
+    ['BBX-500-25140', 'BX-500', 'in_stock', 'Returned from repair, tested OK'],
+    ['BBX-500-23911', 'BX-500', 'faulty', 'GPS antenna fault – removed from HMT 8820'],
+  ]
+  spare.forEach(([serial, model, status, note], j) => {
+    const caps = DEVICE_MODELS[model]
+    devices.push({
+      id: serial, serial, model, ...caps, firmware: model === 'BX-700' ? '4.2.1' : '3.8.4', online: false, lastComm: now - (12 + j * 9) * DAY,
+      installedAt: null, installedBy: null, power: 'unknown', mainVoltage: null, backupBattery: caps.backupBattery ? 100 : null, signal: 'none', gpsFix: false, tamper: null,
+      vehicleId: null, status,
+      qr: { code: `BBX-QR-${serial.slice(-5)}-${(9100 + j * 53).toString(16).toUpperCase()}`, status: 'active', issued: now - (30 + j * 20) * DAY },
+      sim: { iccid: `8920${(2011990000 + j * 7919).toString()}`, carrier: 'Vodafone EG', dataMb: 0 },
+      config: defaultConfig(model), configState: { status: 'applied', version: 1, at: now - 30 * DAY, by: 'ADM-03' },
+      history: status === 'faulty'
+        ? [{ at: now - 300 * DAY, action: 'removed', vehicleId: 'V-108', by: 'ADM-03', note }, { at: now - 299 * DAY, action: 'marked_faulty', by: 'ADM-03', note }]
+        : [{ at: now - (30 + j * 20) * DAY, action: 'received', by: 'ADM-03', note }],
     })
   })
 
@@ -294,49 +337,13 @@ export function buildSeed(now = Date.now()) {
     })
   })
 
-  // ---------- Incidents ----------
-  const incPlan = [
-    ['INC-3108', 'sos', 'critical', 'V-105', 'DRV-2045', 'acknowledged', 38, 'Emergency button pressed by driver near Ismailia ring road.', 'ADM-02'],
-    ['INC-3107', 'harsh_event', 'high', 'V-103', 'DRV-2043', 'investigating', 4 * 60, 'Sequence of 3 harsh-braking events within 6 minutes on Cairo–Suez road.', 'ADM-02'],
-    ['INC-3106', 'tamper', 'critical', 'V-108', null, 'investigating', 2 * 24 * 60, 'Black box casing opened while vehicle parked at 10th of Ramadan. Main power cut for 11 minutes.', 'ADM-03'],
-    ['INC-3105', 'power', 'high', 'V-109', null, 'new', 205, 'Device stopped reporting at Cairo depot. Last voltage reading 11.2 V.', null],
-    ['INC-3104', 'collision', 'critical', 'V-104', 'DRV-2044', 'resolved', 4 * 24 * 60, 'Collision sensor triggered (2.8 g). Minor contact with barrier at Obour toll plaza. No injuries.', 'ADM-01'],
-    ['INC-3103', 'movement', 'high', 'V-111', null, 'closed', 6 * 24 * 60, 'Vehicle moved 340 m with no active trip at Alexandria Port Gate 27.', 'ADM-03'],
-    ['INC-3102', 'manual', 'medium', 'V-102', 'DRV-2042', 'closed', 9 * 24 * 60, 'Driver reported a flat tyre on Ain Sokhna road.', 'ADM-03'],
-    ['INC-3101', 'harsh_event', 'medium', 'V-106', 'DRV-2046', 'closed', 12 * 24 * 60, 'Speed of 112 km/h for 4 minutes in an 80 km/h truck lane.', 'ADM-02'],
-  ]
-  const INC_LABEL = { sos: 'Emergency / SOS', harsh_event: 'Serious driving event', tamper: 'Vehicle tampering', power: 'Device power disconnection', collision: 'Collision detected', movement: 'Unexpected vehicle movement', manual: 'Reported by driver' }
-  for (const [id, type, severity, vid, did, status, minAgo, summary, assignee] of incPlan) {
-    const v = vehicles.find((x) => x.id === vid)
-    const at = now - minAgo * MIN
-    const trip = trips.find((t) => t.vehicleId === vid && t.start <= at && (t.end ?? now) >= at) || (did ? trips.find((t) => t.driverId === did && t.status === 'active') : null)
-    const timeline = [
-      { at, kind: 'system', text: `${INC_LABEL[type]} detected by black box ${v.device.serial}` },
-      { at: at + 40 * 1000, kind: 'system', text: 'Alert routed to the safety on-call group' },
-    ]
-    if (status !== 'new') timeline.push({ at: at + 4 * MIN, kind: 'admin', who: assignee, text: 'Acknowledged the incident' })
-    if (['investigating', 'resolved', 'closed'].includes(status)) timeline.push({ at: at + 22 * MIN, kind: 'admin', who: assignee, text: 'Started investigation. Requested the related audio recording.' })
-    if (['resolved', 'closed'].includes(status)) timeline.push({ at: at + 3 * HOUR, kind: 'admin', who: assignee, text: 'Marked as resolved' })
-    if (status === 'closed') timeline.push({ at: at + 26 * HOUR, kind: 'admin', who: 'ADM-01', text: 'Closed after review' })
-    incidents.push({
-      id, type, label: INC_LABEL[type], severity, vehicleId: vid, driverId: did,
-      tripId: trip?.id ?? null, at, status, assignee, summary,
-      location: locLabel(v, vid),
-      at_coords: v.parkedAt?.at ?? null,
-      speedAtEvent: ['sos', 'harsh_event', 'collision'].includes(type) ? Math.round(between(18, 74)) : 0,
-      sensor: type === 'collision' ? { peakG: 2.8, axis: 'Longitudinal', duration: '140 ms' } : type === 'harsh_event' ? { peakG: 0.58, axis: 'Longitudinal', duration: '1.2 s' } : null,
-      notes: status === 'new' ? [] : [{ by: assignee, at: at + 30 * MIN, text: type === 'sos' ? 'Called driver Ahmed. He reports a dispute at a checkpoint and is safe. Monitoring.' : 'Checking the GPS trace against the reported location.' }],
-      resolution: ['resolved', 'closed'].includes(status) ? (type === 'collision' ? 'Minor damage to front bumper. Insurance claim CLM-88412 filed. Driver coached on toll-lane approach speed.' : 'Root cause confirmed and documented. No further action required.') : null,
-      timeline,
-    })
-  }
-
   // ---------- Audio recordings ----------
-  const recTrips = trips.filter((t) => t.status !== 'cancelled').slice(0, 26)
+  const recTrips = trips.filter((t) => t.status !== 'cancelled')
   recTrips.forEach((t, i) => {
     const v = vehicles.find((x) => x.id === t.vehicleId)
-    if (v.device.audio === 'none') return
-    const isEvent = v.device.audio === 'event' || i % 3 === 0
+    const dev = devices.find((x) => x.id === v.deviceId)
+    if (dev.audio === 'none') return
+    const isEvent = dev.audio === 'event' || i % 3 === 0
     const trigger = isEvent ? pick(['Harsh braking', 'SOS button', 'Overspeeding', 'Collision sensor', 'Manual request']) : 'Continuous segment'
     const st = i === 2 ? 'processing' : i === 5 ? 'requested' : i === 9 ? 'failed' : i === 13 ? 'expired' : 'available'
     recordings.push({
@@ -345,29 +352,20 @@ export function buildSeed(now = Date.now()) {
       at: t.start + between(0.1, 0.8) * ((t.end ?? now) - t.start),
       durationS: isEvent ? Math.round(between(30, 120)) : Math.round(between(900, 1800)),
       trigger, kind: isEvent ? 'event' : 'continuous',
-      status: v.device.online || st !== 'available' ? st : 'pending_upload',
+      status: dev.online || st !== 'available' ? st : 'pending_upload',
       sizeMb: +(between(0.4, 14)).toFixed(1),
       retentionDays: 90,
-      incidentId: null,
     })
   })
-  // tie some recordings to incidents
+  // event-triggered recordings around the SOS and harsh-braking events
   const r0 = recordings.find((r) => r.vehicleId === 'V-105')
-  if (r0) { r0.incidentId = 'INC-3108'; r0.trigger = 'SOS button'; r0.kind = 'event'; r0.durationS = 120; r0.status = 'available' }
+  if (r0) { r0.trigger = 'SOS button'; r0.kind = 'event'; r0.durationS = 120; r0.status = 'available' }
   const r1 = recordings.find((r) => r.vehicleId === 'V-103')
-  if (r1) { r1.incidentId = 'INC-3107'; r1.trigger = 'Harsh braking'; r1.kind = 'event'; r1.durationS = 90; r1.status = 'available' }
-
-  // ---------- Maintenance ----------
-  const MT = ['Oil & filter change', 'Brake pads – axle 2', 'Tyre rotation', 'DPF cleaning', 'Annual inspection', 'Air dryer cartridge', 'Clutch adjustment', 'Coolant flush']
-  vehicles.forEach((v, i) => {
-    maintenance.push({ id: `MNT-${4400 + i * 3}`, vehicleId: v.id, task: MT[i % MT.length], status: 'done', at: now - between(20, 120) * DAY, odometer: v.odometer - Math.round(between(4000, 22000)), cost: Math.round(between(1800, 14500)), vendor: pick(['MTI Service – Abu Rawash', 'Volvo Trucks Egypt', 'In-house workshop']) })
-    const dueIn = [3, -2, 11, 26, 6, 45, 18, 1, 33, -6, 14, 60, 21, 9][i]
-    maintenance.push({ id: `MNT-${4401 + i * 3}`, vehicleId: v.id, task: MT[(i + 3) % MT.length], status: dueIn < 0 ? 'overdue' : 'scheduled', at: now + dueIn * DAY, dueKm: v.odometer + Math.round(between(-400, 5000)), vendor: 'In-house workshop' })
-  })
+  if (r1) { r1.trigger = 'Harsh braking'; r1.kind = 'event'; r1.durationS = 90; r1.status = 'available' }
 
   // ---------- Audit trail ----------
   const AUD = [
-    ['ADM-02', 'played', 'REC-55120', 'Audio recording', 'Investigation INC-3108', 31],
+    ['ADM-02', 'played', 'REC-55120', 'Audio recording', 'SOS button review on V-105', 31],
     ['ADM-02', 'downloaded', 'REC-55117', 'Audio recording', 'Shared with insurance – CLM-88412', 4 * 24 * 60 - 120],
     ['ADM-03', 'requested', 'REC-55115', 'Audio recording', 'Driver complaint follow-up', 26 * 60],
     ['ADM-01', 'override_end_trip', 'TRP-261172', 'Trip', 'Device lost power; driver unreachable', 5 * 24 * 60],
@@ -386,7 +384,7 @@ export function buildSeed(now = Date.now()) {
     { id: 'N3', driverId: 'DRV-2041', kind: 'success', title: 'Driving license approved', titleAr: 'تم قبول رخصة القيادة', body: 'You can start trips.', bodyAr: 'يمكنك بدء الرحلات.', at: now - 40 * DAY, read: true },
   )
 
-  return { vehicles, drivers, trips, alerts, incidents, recordings, maintenance, audit, notifications, generatedAt: now }
+  return { vehicles, drivers, trips, alerts, recordings, audit, devices, notifications, generatedAt: now }
 }
 
 function locLabel(v, vid) {

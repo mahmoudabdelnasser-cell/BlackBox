@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CaretLeft, Path, Flag, FlagCheckered, Clock, Gauge, Waveform, Siren, BellRinging, StopCircle, Truck, User, ShieldCheck } from '@phosphor-icons/react'
+import { CaretLeft, Path, Flag, FlagCheckered, Clock, Gauge, Waveform, BellRinging, StopCircle, Truck, User, ShieldCheck } from '@phosphor-icons/react'
 import { useFleet, useNow, tripProgress } from '../../data/store.jsx'
 import { ROUTES } from '../../data/seed.js'
 import { CITIES, along, slicePath } from '../../data/geo.js'
 import FleetMap from '../../ds/FleetMap.jsx'
 import { Card, Badge, Status, Button, KV, Empty, Callout, Modal, Field, useToast } from '../../ds/index.jsx'
-import { TRIP_STATUS, SEVERITY, INCIDENT_STATUS, REC_STATUS, EVENT_LABEL, ago, fmtDateTime, fmtDur, fmtTime, fmtSec, scoreTone } from '../../data/format.js'
+import { TRIP_STATUS, SEVERITY, REC_STATUS, EVENT_LABEL, ago, fmtDateTime, fmtDur, fmtTime, fmtSec, scoreTone } from '../../data/format.js'
 import { useLookups, VehicleCell, DriverCell, AlertGlyph, AudioPlayer } from '../shared.jsx'
 
 export default function TripProfile() {
@@ -25,7 +25,6 @@ export default function TripProfile() {
   const p = tripProgress(t, now)
   const pos = along(route.path, p)
   const alerts = db.alerts.filter((a) => a.tripId === t.id || (a.vehicleId === t.vehicleId && a.at >= t.start && a.at <= (t.end ?? now)))
-  const incidents = db.incidents.filter((i) => i.tripId === t.id)
   const recs = db.recordings.filter((r) => r.tripId === t.id)
   const km = t.status === 'active' ? Math.round(route.km * p) : t.km
   const dur = (t.end ?? now) - t.start
@@ -72,7 +71,7 @@ export default function TripProfile() {
               ))}
           </Card>
           <Card title="Associated audio recordings" icon={Waveform} pad={false} sub="Access is permission-controlled and logged">
-            {recs.length === 0 ? <Empty icon={Waveform} title="No recordings for this trip">{v.device.audio === 'event' ? 'This black box only records when an event triggers it. None was triggered.' : 'No segments were uploaded for this trip.'}</Empty> : recs.map((r) => (
+            {recs.length === 0 ? <Empty icon={Waveform} title="No recordings for this trip">{v.device?.audio === 'event' ? 'This black box only records when an event triggers it. None was triggered.' : 'No segments were uploaded for this trip.'}</Empty> : recs.map((r) => (
               <div key={r.id} className="list-row">
                 <span className="ic-box tone-info"><Waveform size={16} /></span>
                 <div className="cell-stack grow"><b className="mono" style={{ fontWeight: 600 }}>{r.id}</b><span className="cell-sub">{r.trigger} · {fmtTime(r.at)} · {fmtSec(r.durationS)}</span></div>
@@ -99,11 +98,6 @@ export default function TripProfile() {
           <Card title="Alerts during trip" icon={BellRinging} pad={false}>
             {alerts.length === 0 ? <Empty title="No alerts" /> : alerts.map((a) => (
               <Link key={a.id} to="/admin/alerts" className="list-row"><AlertGlyph type={a.type} tone={SEVERITY[a.severity].tone} /><div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{a.label}</b><span className="cell-sub">{fmtTime(a.at)}</span></div></Link>
-            ))}
-          </Card>
-          <Card title="Incidents" icon={Siren} pad={false}>
-            {incidents.length === 0 ? <Empty title="No incidents" /> : incidents.map((i) => (
-              <Link key={i.id} to={`/admin/incidents/${i.id}`} className="list-row"><div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{i.label}</b><span className="cell-sub mono">{i.id}</span></div><Status map={INCIDENT_STATUS} value={i.status} /></Link>
             ))}
           </Card>
         </div>

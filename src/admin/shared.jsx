@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Truck, Play, Pause, DownloadSimple, Lock, Gauge, Warning, Lightning, MapPin, WifiSlash, PlugsConnected, HandPalm, Siren,
-  Engine, BatteryLow, ArrowsClockwise, Timer, SteeringWheel, X, Path, User, Broadcast,
+  Engine, BatteryLow, ArrowsClockwise, Timer, SteeringWheel, X, Path, User, Broadcast, SpeakerHigh, SpeakerSlash, Stop, Headphones, CircleNotch,
 } from '@phosphor-icons/react'
 import { useFleet, vehicleLive, useNow } from '../data/store.jsx'
 import { ADMINS } from '../data/seed.js'
 import { Avatar, Badge, Button, KV, Modal, Field, Select, Status, Dot, Cond } from '../ds/index.jsx'
+import { startCabinAudio, stopCabinAudio } from './cabinAudio.js'
 import { MOTION, VEHICLE_STATUS, ago, fmtDur, fmtSec, fmtDateTime, num } from '../data/format.js'
 
 export function VehicleCell({ v, sub }) {
@@ -86,13 +87,13 @@ export function VehicleQuick({ v, onClose }) {
         {onClose && <Button size="sm" variant="ghost" icon={X} onClick={onClose} aria-label="Close" />}
       </div>
       <div style={{ padding: 14 }} className="col">
-        <div className="row wrap"><Badge tone={m.tone}>{m.label}</Badge><Status map={VEHICLE_STATUS} value={v.status} />{!v.device.online && <Badge tone="critical">Device offline</Badge>}</div>
+        <div className="row wrap"><Badge tone={m.tone}>{m.label}</Badge><Status map={VEHICLE_STATUS} value={v.status} />{!v.device?.online && <Badge tone="critical">Device offline</Badge>}</div>
         <KV compact items={[
           ['Speed', v.live.speed != null ? `${v.live.speed} km/h` : 'Unknown'],
           ['Driver', d ? d.name : 'No active driver'],
           ['Trip', t ? <TripLink id={t.id} /> : 'Not on a trip'],
           t && ['Trip time', <LiveDuration start={t.start} />],
-          ['Last signal', ago(v.device.lastComm)],
+          ['Last signal', ago(v.device?.lastComm)],
           ['Location', v.parkedAt?.label || (t ? `${Math.round(v.live.progress * 100)}% along route` : '—')],
         ]} />
         <div className="row" style={{ marginTop: 4 }}>
@@ -114,11 +115,15 @@ export function AudioPlayer({ rec, compact }) {
   const [unlocked, setUnlocked] = useState(false)
   const timer = useRef(null)
   const bars = useMemo(() => Array.from({ length: compact ? 48 : 72 }, (_, i) => 0.2 + Math.abs(Math.sin(i * 1.7 + rec.id.charCodeAt(6)) * Math.cos(i * 0.37)) * 0.8), [rec.id, compact])
+  const sound = useRef(null)
   useEffect(() => {
     if (!playing) return
-    timer.current = setInterval(() => setPos((p) => { if (p >= rec.durationS) { setPlaying(false); return 0 } return p + 1 }), 1000 / 4)
-    return () => clearInterval(timer.current)
-  }, [playing, rec.durationS])
+    // Recordings play in real time with synthesized cabin audio (prototype stand-in for the stored file).
+    sound.current = startCabinAudio({ seed: rec.id.charCodeAt(7) + rec.id.charCodeAt(8), event: rec.kind === 'event', moving: true })
+    timer.current = setInterval(() => setPos((p) => { if (p >= rec.durationS) { setPlaying(false); return 0 } return p + 1 }), 1000)
+    return () => { clearInterval(timer.current); sound.current?.stop() }
+  }, [playing, rec.id, rec.durationS, rec.kind])
+  useEffect(() => () => stopCabinAudio(), [])
   const available = rec.status === 'available'
   const confirm = () => {
     actions.recordingAction(rec.id, gate, reason)
@@ -143,8 +148,8 @@ export function AudioPlayer({ rec, compact }) {
         title={gate === 'played' ? `Listen to ${rec.id}?` : `Download ${rec.id}?`}
         description="Audio recordings contain personal data. This action is recorded in the audit trail with your name, time and reason."
         footer={<><Button onClick={() => setGate(null)}>Cancel</Button><Button variant="primary" disabled={reason.trim().length < 5} onClick={confirm}>{gate === 'played' ? 'Listen' : 'Download'}</Button></>}>
-        <Field label="Reason for access" required hint="At least 5 characters, e.g. the incident or complaint number.">
-          <input className="input" data-autofocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Investigation INC-3108" />
+        <Field label="Reason for access" required hint="At least 5 characters, e.g. the complaint or case number.">
+          <input className="input" data-autofocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Complaint CMP-2207 review" />
         </Field>
       </Modal>
     </>
@@ -152,12 +157,13 @@ export function AudioPlayer({ rec, compact }) {
 }
 
 export function DeviceSignal({ v }) {
-  if (!v.device.online) return <span className="row" style={{ gap: 6 }}><Dot tone="critical" /> Offline · {ago(v.device.lastComm)}</span>
-  return <span className="row" style={{ gap: 6 }}><Dot tone="good" /> Online · {ago(v.device.lastComm)}</span>
+  if (!v.device) return <span className="row" style={{ gap: 6 }}><Dot tone="neutral" /> No black box installed</span>
+  if (!v.device?.online) return <span className="row" style={{ gap: 6 }}><Dot tone="critical" /> Offline · {ago(v.device?.lastComm)}</span>
+  return <span className="row" style={{ gap: 6 }}><Dot tone="good" /> Online · {ago(v.device?.lastComm)}</span>
 }
 
-export function CapList({ v }) {
-  const d = v.device
+export function CapList({ v, d = v?.device }) {
+  if (!d) return <span className="subtle">No black box installed.</span>
   const items = [
     ['GPS tracking', true], ['Audio', d.audio === 'continuous' ? 'Continuous + event' : d.audio === 'event' ? 'Event-triggered only' : false],
     ['Remote audio request', d.remoteAudio], ['Engine data (CAN bus)', d.canbus], ['Fuel level', d.fuel], ['Engine temperature', d.temp],
@@ -171,6 +177,69 @@ export function CapList({ v }) {
           {val ? <Badge tone="good" icon>{val === true ? 'Supported' : val}</Badge> : <Badge tone="neutral">Not supported</Badge>}
         </div>
       ))}
+    </div>
+  )
+}
+
+// Live cabin audio from the black box. Needs a model with remote audio, the setting enabled and the device online.
+// Every session needs a reason and is written to the audit trail.
+export function LiveListen({ v }) {
+  const { actions } = useFleet()
+  const d = v.device
+  const [phase, setPhase] = useState('idle') // idle | gate | connecting | live
+  const [reason, setReason] = useState('')
+  const [secs, setSecs] = useState(0)
+  const [vol, setVol] = useState(0.7)
+  const [levels, setLevels] = useState(() => Array(32).fill(0.05))
+  const snd = useRef(null)
+  const LIMIT = 300
+  const stop = () => { snd.current?.stop(); snd.current = null; setPhase('idle'); setSecs(0) }
+  useEffect(() => () => snd.current?.stop(), [])
+  useEffect(() => {
+    if (phase !== 'live') return
+    const tick = setInterval(() => setSecs((x) => { if (x + 1 >= LIMIT) { stop(); return 0 } return x + 1 }), 1000)
+    const meter = setInterval(() => setLevels((l) => [...l.slice(1), Math.max(0.05, snd.current?.level() ?? 0)]), 90)
+    return () => { clearInterval(tick); clearInterval(meter) }
+  }, [phase]) // eslint-disable-line
+  const why = !d ? 'No black box is installed in this truck.'
+    : !d.remoteAudio ? `${d.label} cannot stream live audio. Only BX-700 Pro supports live listening.`
+    : !d.config.liveListening ? 'Live listening is turned off in this black box’s configuration.'
+    : !d.online ? `The black box is offline (last signal ${ago(d.lastComm)}). Live audio needs a connection.` : null
+  const begin = () => {
+    actions.listenLive(v.id, reason)
+    setPhase('connecting'); setReason('')
+    setTimeout(() => { snd.current = startCabinAudio({ seed: v.id.charCodeAt(4) * 3, moving: v.live?.motion === 'moving', volume: vol }); setPhase('live') }, 1400)
+  }
+  return (
+    <div className="card" style={{ padding: 16 }}>
+      <div className="row between wrap" style={{ gap: 12 }}>
+        <div className="row" style={{ gap: 12 }}>
+          <span className={`ic-box tone-${phase === 'live' ? 'critical' : why ? 'neutral' : 'info'}`} style={{ width: 40, height: 40 }}><Headphones size={20} weight="duotone" /></span>
+          <div className="cell-stack">
+            <b style={{ fontSize: 15 }}>Live cabin audio {phase === 'live' && <Badge tone="critical">Live {fmtSec(secs)}</Badge>}</b>
+            <span className="cell-sub">{phase === 'live' ? `Streaming from ${d.serial}. The session ends automatically after 5 minutes.` : phase === 'connecting' ? `Opening an audio channel to ${d.serial}…` : why || `Listen to the cabin in real time through ${d.serial}. Your access is logged.`}</span>
+          </div>
+        </div>
+        {phase === 'live' ? <Button variant="danger" icon={Stop} onClick={stop}>Stop listening</Button>
+          : phase === 'connecting' ? <Button disabled icon={CircleNotch}>Connecting…</Button>
+          : <Button variant="primary" icon={Headphones} disabled={!!why} onClick={() => setPhase('gate')}>Listen live</Button>}
+      </div>
+      {phase === 'live' && (
+        <div className="row" style={{ gap: 14, marginTop: 14 }}>
+          <div className="live-meter grow" aria-hidden="true">{levels.map((h, i) => <i key={i} style={{ height: `${Math.round(h * 100)}%` }} />)}</div>
+          <span className="row" style={{ gap: 6 }}>
+            <Button size="sm" variant="ghost" icon={vol === 0 ? SpeakerSlash : SpeakerHigh} aria-label={vol === 0 ? 'Unmute' : 'Mute'} onClick={() => { const nv = vol === 0 ? 0.7 : 0; setVol(nv); snd.current?.setVolume(nv) }} />
+            <input type="range" min={0} max={100} value={vol * 100} aria-label="Volume" onChange={(e) => { const nv = e.target.value / 100; setVol(nv); snd.current?.setVolume(nv) }} style={{ width: 110 }} />
+          </span>
+        </div>
+      )}
+      <Modal open={phase === 'gate'} onClose={() => setPhase('idle')} icon={Lock} tone="warning" title={`Listen live to ${v.plate}?`}
+        description="Live audio is personal data. The session is recorded in the audit trail with your name, time and reason. The driver is not notified."
+        footer={<><Button onClick={() => setPhase('idle')}>Cancel</Button><Button variant="primary" disabled={reason.trim().length < 5} onClick={begin}>Start listening</Button></>}>
+        <Field label="Reason for listening" required hint="At least 5 characters, e.g. an SOS, a complaint or a safety check.">
+          <input className="input" data-autofocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. SOS button pressed, checking on driver" />
+        </Field>
+      </Modal>
     </div>
   )
 }

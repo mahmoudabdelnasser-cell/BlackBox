@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Truck, Plus, DownloadSimple, Trash, MagnifyingGlass, Warning, Tray, WifiSlash, QrCode, CheckCircle, House, ListBullets, Bell, User, Siren, SquaresFour, Path } from '@phosphor-icons/react'
 import { Button, Badge, Status, Card, Tabs, Seg, Search, Select, Field, Toggle, Callout, Empty, Skeleton, Modal, useToast, DataTable, KPI, Avatar, Cond, Unsupported, Meter } from './ds/index.jsx'
 import { BarChart, LineChart, Donut, SERIES } from './ds/charts.jsx'
-import { VEHICLE_STATUS, DRIVER_STATUS, TRIP_STATUS, INCIDENT_STATUS, SEVERITY, IDENTITY, LICENSE } from './data/format.js'
+import { VEHICLE_STATUS, DRIVER_STATUS, TRIP_STATUS, SEVERITY, IDENTITY, LICENSE } from './data/format.js'
 
 const Sw = ({ name, v, ink }) => (
   <div className="col" style={{ gap: 6 }}>
@@ -91,7 +91,7 @@ export default function DesignSystem() {
       <Section title="Badges & status indicators" sub="Every status has one label and one tone, shared by both apps.">
         <Card>
           <div className="col" style={{ gap: 12 }}>
-            {[['Vehicle', VEHICLE_STATUS], ['Driver', DRIVER_STATUS], ['Identity', IDENTITY], ['License', LICENSE], ['Trip', TRIP_STATUS], ['Incident', INCIDENT_STATUS], ['Severity', SEVERITY]].map(([n, m]) => (
+            {[['Vehicle', VEHICLE_STATUS], ['Driver', DRIVER_STATUS], ['Identity', IDENTITY], ['License', LICENSE], ['Trip', TRIP_STATUS], ['Severity', SEVERITY]].map(([n, m]) => (
               <div key={n} className="row wrap" style={{ gap: 6 }}><span className="subtle" style={{ width: 80, fontSize: 12 }}>{n}</span>{Object.keys(m).map((k) => <Status key={k} map={m} value={k} />)}</div>
             ))}
             <div className="row wrap" style={{ gap: 6 }}><span className="subtle" style={{ width: 80, fontSize: 12 }}>Hardware</span><Cond /><Cond>Device dependent</Cond><Unsupported /></div>
@@ -100,7 +100,7 @@ export default function DesignSystem() {
       </Section>
 
       <Section title="Cards & KPIs">
-        <div className="kpis"><KPI label="Total vehicles" value={14} icon={Truck} tone="neutral" sub="1 in maintenance" /><KPI label="Active incidents" value={4} icon={Siren} tone="critical" delta={{ text: '2 critical', tone: 'down' }} /><KPI label="Active trips" value={6} icon={Path} tone="info" sub="43% utilization" /><KPI label="Online devices" value={12} icon={CheckCircle} tone="good" sub="86% of black boxes" /></div>
+        <div className="kpis"><KPI label="Total vehicles" value={14} icon={Truck} tone="neutral" sub="1 out of service" /><KPI label="Unresolved alerts" value={7} icon={Bell} tone="serious" sub="3 not yet acknowledged" /><KPI label="Active trips" value={6} icon={Path} tone="info" sub="43% utilization" /><KPI label="Online devices" value={12} icon={CheckCircle} tone="good" sub="86% of black boxes" /></div>
       </Section>
 
       <Section title="Feedback: modals, toasts, callouts">
@@ -124,7 +124,7 @@ export default function DesignSystem() {
 
       <Section title="Data table" sub="Sortable headers, row selection with bulk bar, pagination, and stacked rows below 720 px.">
         <Card pad={false}>
-          <DataTable selectable pageSize={3} rows={[{ id: 'V-107', plate: 'WDR 6142', type: 'Tractor unit', s: 'available' }, { id: 'V-101', plate: 'QSN 4821', type: 'Tractor unit', s: 'on_trip' }, { id: 'V-110', plate: 'KBL 9047', type: 'Tanker', s: 'maintenance' }, { id: 'V-112', plate: 'GNE 2671', type: 'Flatbed', s: 'inactive' }]}
+          <DataTable selectable pageSize={3} rows={[{ id: 'V-107', plate: 'WDR 6142', type: 'Tractor unit', s: 'available' }, { id: 'V-101', plate: 'QSN 4821', type: 'Tractor unit', s: 'on_trip' }, { id: 'V-110', plate: 'KBL 9047', type: 'Tanker', s: 'out_of_service' }, { id: 'V-112', plate: 'GNE 2671', type: 'Flatbed', s: 'inactive' }]}
             bulkActions={() => <Button size="sm">Export</Button>}
             columns={[{ key: 'plate', header: 'Vehicle', sort: (r) => r.plate, render: (r) => <span className="cell-person"><span className="avatar sq"><Truck size={15} /></span><b>{r.plate}</b></span> }, { key: 'type', header: 'Type', sort: (r) => r.type }, { key: 's', header: 'Status', render: (r) => <Status map={VEHICLE_STATUS} value={r.s} /> }, { key: 'm', header: 'Progress', render: () => <div style={{ width: 120 }}><Meter value={62} /></div> }]} />
         </Card>
@@ -144,7 +144,7 @@ export default function DesignSystem() {
             <div className="sb-group" style={{ paddingTop: 4 }}>Overview</div>
             <a className="sb-link active"><SquaresFour size={18} weight="fill" /> Dashboard</a>
             <a className="sb-link"><Path size={18} /> Trips & Routes <span className="sb-count muted">6</span></a>
-            <a className="sb-link"><Siren size={18} /> Incidents <span className="sb-count">4</span></a>
+            <a className="sb-link"><Bell size={18} /> Alerts & Notifications <span className="sb-count">7</span></a>
           </div>
           <div className="dapp" style={{ height: 'auto', borderRadius: 16, overflow: 'hidden', border: '1px solid var(--border)' }}>
             <div style={{ padding: 16, background: 'var(--d-bg)' }} className="col">

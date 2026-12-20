@@ -72,21 +72,27 @@ export default function DriverApp() {
     return OBOUR
   }
 
+  // The QR code is printed on the black box. The app finds the box, then the truck it is installed in.
+  const boxIn = (vid) => db.devices.find((d) => d.vehicleId === vid)
+  const spare = db.devices.find((d) => d.status === 'in_stock' && d.qr.status === 'active')
   const scanOptions = [
-    ['V-107', 'here'], ['V-101', 'on trip'], ['V-109', 'box offline'], ['V-113', 'in Sokhna'], ['V-112', 'old QR'], ['V-110', 'workshop'],
-  ].map(([id, hint]) => { const v = db.vehicles.find((x) => x.id === id); return { key: id, vehicleId: id, code: v.qr.code, label: `${v.plate} · ${hint}` } })
+    ['V-107', 'here'], ['V-101', 'on trip'], ['V-109', 'box offline'], ['V-113', 'in Sokhna'], ['V-112', 'old QR'], ['V-110', 'out of service'],
+  ].map(([id, hint]) => { const v = db.vehicles.find((x) => x.id === id); const d = boxIn(id); return d && { key: id, code: d.qr.code, label: `${v.plate} · ${hint}` } }).filter(Boolean)
+    .concat(spare ? [{ key: 'spare', code: spare.qr.code, label: `${spare.serial} · ${t('boxInStock')}` }] : [])
     .concat([{ key: 'unreadable', label: t('unreadable'), code: 'BBX-QR-??' }, { key: 'foreign', label: t('foreign') }])
 
   const onScanned = (opt) => {
     if (opt.key === 'unreadable') return go('scanError')
-    const v = db.vehicles.find((x) => x.id === opt.vehicleId)
+    const box = opt.key === 'foreign' ? null : db.devices.find((d) => d.qr.code === opt.code)
+    const v = box && db.vehicles.find((x) => x.id === box.vehicleId)
     let failAt = null, fail = null
     const dist = v?.parkedAt ? kmBetween(phoneAt(), v.parkedAt.at) : 999
-    if (opt.key === 'foreign') { failAt = 0; fail = ['failure', { kind: 'invalid' }] }
-    else if (v.qr.status !== 'active') { failAt = 0; fail = ['failure', { kind: 'deactivated', plate: v.plate }] }
+    if (!box) { failAt = 0; fail = ['failure', { kind: 'invalid' }] }
+    else if (box.qr.status !== 'active') { failAt = 0; fail = ['failure', { kind: 'deactivated', plate: v?.plate }] }
+    else if (!v) { failAt = 1; fail = ['failure', { kind: 'notInstalled' }] }
     else if (v.status === 'on_trip') { failAt = 2; fail = ['failure', { kind: 'unavailable', plate: v.plate }] }
-    else if (v.status !== 'available') { failAt = 2; fail = ['failure', { kind: 'maintenance', plate: v.plate }] }
-    else if (!v.device.online) { failAt = 3; fail = ['failure', { kind: 'deviceOffline', plate: v.plate }] }
+    else if (v.status !== 'available') { failAt = 2; fail = ['failure', { kind: 'outOfService', plate: v.plate }] }
+    else if (!box.online) { failAt = 3; fail = ['failure', { kind: 'deviceOffline', plate: v.plate }] }
     else if (!sim.gps) { failAt = 4; fail = ['failure', { kind: 'gps' }] }
     else if (dist > 0.15) { failAt = 4; fail = ['failure', { kind: 'tooFar', plate: v.plate, km: dist < 10 ? dist.toFixed(1) : Math.round(dist) }] }
     else if (driver.activeTripId) { failAt = 5; fail = ['failure', { kind: 'busy' }] }
@@ -127,7 +133,6 @@ export default function DriverApp() {
       actions.endTrip(tr.id)
       go('completed', { tripId: tr.id })
     },
-    report: (kind, note) => { const tr = myTrips.find((x) => x.status === 'active'); if (tr) actions.reportIncident(tr.id, kind, note) },
     markRead: () => actions.markNotificationsRead(persona),
     retryNet: () => { if (sim.online) home() },
   }
@@ -144,7 +149,7 @@ export default function DriverApp() {
         confirm: ['confirm', { vehicleId: 'V-107', meters: 6 }],
         unavailable: ['failure', { kind: 'unavailable', plate: 'QSN 4821' }], deviceOffline: ['failure', { kind: 'deviceOffline', plate: 'ZQR 1153' }],
         tooFar: ['failure', { kind: 'tooFar', plate: 'AYM 3398', km: 112 }], gps: ['failure', { kind: 'gps' }], invalid: ['failure', { kind: 'invalid' }],
-        deactivated: ['failure', { kind: 'deactivated' }], maintenance: ['failure', { kind: 'maintenance', plate: 'KBL 9047' }], busy: ['failure', { kind: 'busy' }], startFail: ['failure', { kind: 'startFail', vehicleId: 'V-107' }],
+        deactivated: ['failure', { kind: 'deactivated' }], notInstalled: ['failure', { kind: 'notInstalled' }], outOfService: ['failure', { kind: 'outOfService', plate: 'KBL 9047' }], busy: ['failure', { kind: 'busy' }], startFail: ['failure', { kind: 'startFail', vehicleId: 'V-107' }],
         started: ['started'], active: ['active'], completed: ['completed', { tripId: lastDone?.id }], summary: ['summary', { tripId: lastDone?.id }],
         trips: ['trips'], tripDetail: ['tripDetail', { tripId: lastDone?.id }], notifications: ['notifications'], me: ['me'], help: ['help'], noInternet: ['noInternet'],
         blocked: ['blocked', { kind: 'suspended' }], expired: ['blocked', { kind: 'expired' }], pending: ['pending'], rejected: ['rejected'],
@@ -157,7 +162,6 @@ export default function DriverApp() {
       setTimeout(() => {
         if (k === 'endConfirm' || k === 'moving' || k === 'endFail') { go('active'); setTimeout(() => setSheet(k === 'endConfirm' ? 'end' : k), 30); return }
         if (k === 'reopen') { setSplash(true); setTimeout(() => { setSplash(false); go('active', { reopened: true }) }, 1100); return }
-        if (k === 'report') { go('active'); setTimeout(() => setSheet('report'), 30); return }
         const [s, p] = m[k]; go(s, p)
       }, 40)
     }, 0)
@@ -175,7 +179,7 @@ export default function DriverApp() {
     ['Onboarding', [['login', 'Login'], ['forgot', 'Forgot password'], ['onboarding1', 'Profile completion'], ['onboarding2', 'Identity document upload'], ['pending', 'Verification pending'], ['rejected', 'Verification rejected']]],
     ['Start a trip', [['home', 'Home — no active trip'], ['scanner', 'QR scanner'], ['scanError', 'QR scan error'], ['validating', 'Vehicle validation'], ['confirm', 'Confirm vehicle'], ['unavailable', 'Vehicle unavailable'], ['deviceOffline', 'Device offline / validation failed'], ['started', 'Trip started success']]],
     ['During & after', [['active', 'Active trip'], ['endConfirm', 'End trip confirmation'], ['completed', 'Trip completed'], ['summary', 'Trip summary'], ['trips', 'My trips'], ['tripDetail', 'Trip details'], ['notifications', 'Notifications'], ['me', 'My profile'], ['help', 'Support / help'], ['noInternet', 'No internet connection'], ['blocked', 'Account suspended'], ['expired', 'Session expired']]],
-    ['Edge cases', [['tooFar', 'Phone too far from truck'], ['gps', 'Phone GPS unavailable'], ['invalid', 'QR code invalid'], ['deactivated', 'QR code deactivated'], ['maintenance', 'Truck in maintenance'], ['busy', 'Driver already on a trip'], ['startFail', 'Trip start request fails'], ['endFail', 'Trip end request fails'], ['moving', 'End while moving'], ['report', 'Report an incident'], ['reopen', 'App closed during trip']]],
+    ['Edge cases', [['tooFar', 'Phone too far from truck'], ['gps', 'Phone GPS unavailable'], ['invalid', 'QR code invalid'], ['deactivated', 'QR code deactivated'], ['notInstalled', 'Black box not in a truck'], ['outOfService', 'Truck out of service'], ['busy', 'Driver already on a trip'], ['startFail', 'Trip start request fails'], ['endFail', 'Trip end request fails'], ['moving', 'End while moving'], ['reopen', 'App closed during trip']]],
   ]
   let n = 0
 
