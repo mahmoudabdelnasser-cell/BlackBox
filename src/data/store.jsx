@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { buildSeed, ROUTES, ADMINS, FLEET, DEVICE_MODELS, defaultConfig } from './seed.js'
+import { buildSeed, ROUTES, ADMINS, SUPER_ADMIN, FLEET, DEVICE_MODELS, defaultConfig } from './seed.js'
 import { along, CITIES, slicePath } from './geo.js'
 
-const KEY = 'bbx-state-v5'
+const KEY = 'bbx-state-v6'
 const Ctx = createContext(null)
 
 function load() {
@@ -17,7 +17,9 @@ const ROUTE_FROM_CITY = { obour: 'obour-ismailia', ramadan: 'obour-ismailia', so
 
 export function FleetProvider({ children }) {
   const [raw, setDb] = useState(load)
-  const [me] = useState(ADMINS[0])
+  // The console in use decides who is signed in: the Super Admin or an operator (fleet manager).
+  const [role, setRole] = useState('operator')
+  const me = role === 'super' ? SUPER_ADMIN : ADMINS[0]
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(raw)) } catch { /* ignore */ }
@@ -128,7 +130,7 @@ export function FleetProvider({ children }) {
         id = `V-${n}`
         d.vehicles.push({ ...structuredClone(d.vehicles[6]), ...data, id, status: 'available', driverId: null, tripId: null, safetyScore: null, deviceId: null, diag: null, parkedAt: { city: 'cairo', label: 'Cairo depot – Katameya', at: CITIES.cairo.at } })
         logAudit(d, me.id, 'added_vehicle', id, 'Vehicle', data.plate)
-        if (deviceId) installBox(d, deviceId, id, 'Installed when the truck was added')
+        if (deviceId) installBox(d, deviceId, id, 'Installed when the truck was added', me.id)
       })
       return id
     },
@@ -148,7 +150,7 @@ export function FleetProvider({ children }) {
       })
     },
     assignDevice(deviceId, vehicleId, note) {
-      mutate((d) => { installBox(d, deviceId, vehicleId, note); logAudit(d, me.id, 'assigned_device', deviceId, 'Black box', `Installed in ${d.vehicles.find((v) => v.id === vehicleId).plate}${note ? ` – ${note}` : ''}`) })
+      mutate((d) => { installBox(d, deviceId, vehicleId, note, me.id); logAudit(d, me.id, 'assigned_device', deviceId, 'Black box', `Installed in ${d.vehicles.find((v) => v.id === vehicleId).plate}${note ? ` – ${note}` : ''}`) })
     },
     removeDevice(deviceId, status, note) {
       mutate((d) => {
@@ -185,11 +187,23 @@ export function FleetProvider({ children }) {
       mutate((d) => { const dev = d.devices.find((x) => x.id === deviceId); const old = dev.qr.code; dev.qr = { code: newQr(deviceId), status: 'active', issued: Date.now() }; dev.history.unshift({ at: Date.now(), action: 'qr_reissued', by: me.id, note: `Old code ${old} no longer works` }); logAudit(d, me.id, 'reissued_qr', deviceId, 'Black box QR', `Replaced ${old}`) })
     },
     listenLive(vehicleId, reason) { mutate((d) => logAudit(d, me.id, 'listened_live', vehicleId, 'Live audio', reason)) },
+    setVehicleStatus(vehicleId, status, reason) {
+      mutate((d) => { const v = d.vehicles.find((x) => x.id === vehicleId); v.status = status; logAudit(d, me.id, 'vehicle_status', vehicleId, 'Vehicle', `${v.plate} set to ${status.replace(/_/g, ' ')}${reason ? ` – ${reason}` : ''}`) })
+    },
+    patchVehicle(vehicleId, patch) {
+      mutate((d) => { const v = d.vehicles.find((x) => x.id === vehicleId); Object.assign(v, patch); logAudit(d, me.id, 'edited_vehicle', vehicleId, 'Vehicle', `Updated ${Object.keys(patch).join(', ')}`) })
+    },
+    inviteUser(name, email, role) {
+      mutate((d) => { const id = `ADM-${(d.users.length + 1).toString().padStart(2, '0')}`; d.users.push({ id, name, email, role, status: 'invited', lastLogin: null, mfa: false }); logAudit(d, me.id, 'invited_user', id, 'User', `${name} as ${role.replace(/_/g, ' ')}`) })
+    },
+    setUserRole(id, role) { mutate((d) => { const u = d.users.find((x) => x.id === id); u.role = role; logAudit(d, me.id, 'changed_role', id, 'User', `${u.name} is now ${role.replace(/_/g, ' ')}`) }) },
+    setUserStatus(id, status) { mutate((d) => { const u = d.users.find((x) => x.id === id); u.status = status; logAudit(d, me.id, status === 'disabled' ? 'disabled_user' : 'enabled_user', id, 'User', u.name) }) },
+    saveSettings(section) { mutate((d) => logAudit(d, me.id, 'changed_settings', section, 'Settings', `Updated ${section}`)) },
     patchDriver(id, patch) { mutate((d) => Object.assign(d.drivers.find((x) => x.id === id), patch)) },
     markNotificationsRead(driverId) { mutate((d) => d.notifications.forEach((n) => { if (n.driverId === driverId) n.read = true })) },
   }), [mutate, me])
 
-  const value = useMemo(() => ({ db, actions, me, fleet: FLEET }), [db, actions, me])
+  const value = useMemo(() => ({ db, actions, me, role, setRole, fleet: FLEET }), [db, actions, me, role])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
@@ -204,19 +218,19 @@ export function useNow(ms = 2000) {
 // ---------- Black box helpers ----------
 function newQr(serial) { return `BBX-QR-${serial.slice(-5)}-${Math.floor(Math.random() * 0xfff + 0x1000).toString(16).toUpperCase()}` }
 
-function installBox(d, deviceId, vehicleId, note) {
+function installBox(d, deviceId, vehicleId, note, by = 'ADM-00') {
   const dev = d.devices.find((x) => x.id === deviceId)
   const v = d.vehicles.find((x) => x.id === vehicleId)
   const now = Date.now()
   // the truck's current box goes back to stock
   const old = d.devices.find((x) => x.id === v.deviceId)
-  if (old && old.id !== dev.id) { old.vehicleId = null; old.status = 'in_stock'; old.online = false; old.signal = 'none'; old.gpsFix = false; old.history.unshift({ at: now, action: 'removed', vehicleId: v.id, by: 'ADM-01', note: `Replaced by ${dev.serial}` }) }
+  if (old && old.id !== dev.id) { old.vehicleId = null; old.status = 'in_stock'; old.online = false; old.signal = 'none'; old.gpsFix = false; old.history.unshift({ at: now, action: 'removed', vehicleId: v.id, by, note: `Replaced by ${dev.serial}` }) }
   // the box leaves its previous truck
   const prev = d.vehicles.find((x) => x.id === dev.vehicleId)
-  if (prev && prev.id !== v.id) { prev.deviceId = null; dev.history.unshift({ at: now, action: 'removed', vehicleId: prev.id, by: 'ADM-01', note: `Moved to ${v.plate}` }) }
+  if (prev && prev.id !== v.id) { prev.deviceId = null; dev.history.unshift({ at: now, action: 'removed', vehicleId: prev.id, by, note: `Moved to ${v.plate}` }) }
   v.deviceId = dev.id
   Object.assign(dev, { vehicleId: v.id, status: 'installed', installedAt: now, installedBy: 'In-house – Workshop A', online: true, lastComm: now, signal: 'good', gpsFix: true, power: 'main', mainVoltage: 26.2 })
-  dev.history.unshift({ at: now, action: 'installed', vehicleId: v.id, by: 'ADM-01', note: note || '' })
+  dev.history.unshift({ at: now, action: 'installed', vehicleId: v.id, by, note: note || '' })
 }
 
 // ---------- Derived helpers ----------

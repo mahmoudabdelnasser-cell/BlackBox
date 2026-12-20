@@ -100,6 +100,8 @@ export const AUDIT_LABEL = {
   suspended: 'Suspended driver', reactivated: 'Reactivated driver', deactivated_qr: 'Deactivated black box QR', activated_qr: 'Activated black box QR', reissued_qr: 'Reissued black box QR', invited: 'Invited driver',
   listened_live: 'Listened to live cabin audio', assigned_device: 'Installed black box', removed_device: 'Removed black box', added_device: 'Added black box to stock',
   device_status: 'Changed black box status', config_changed: 'Changed black box configuration', added_vehicle: 'Added vehicle',
+  vehicle_status: 'Changed vehicle status', edited_vehicle: 'Edited vehicle', invited_user: 'Invited console user', changed_role: 'Changed user role',
+  disabled_user: 'Disabled console user', enabled_user: 'Enabled console user', changed_settings: 'Changed system settings',
 }
 
 export function scoreTone(s) {

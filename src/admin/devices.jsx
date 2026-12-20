@@ -11,7 +11,7 @@ export function DeviceCell({ d, sub }) {
   return (
     <span className="cell-person">
       <span className="avatar sq" style={{ width: 30, height: 30 }}><Cpu size={15} /></span>
-      <span className="cell-stack"><Link to={`/admin/devices/${d.id}`} onClick={(e) => e.stopPropagation()} className="cell-main mono" style={{ color: 'inherit' }}>{d.serial}</Link><span className="cell-sub">{sub ?? d.label}</span></span>
+      <span className="cell-stack"><Link to={`/super/devices/${d.id}`} onClick={(e) => e.stopPropagation()} className="cell-main mono" style={{ color: 'inherit' }}>{d.serial}</Link><span className="cell-sub">{sub ?? d.label}</span></span>
     </span>
   )
 }

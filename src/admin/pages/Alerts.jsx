@@ -26,7 +26,7 @@ export default function Alerts() {
 
   return (
     <>
-      <PageHeader title="Alerts & notifications" sub="Real-time events from black boxes and the trip system." actions={<Link to="/admin/settings?s=alerts" className="btn btn-secondary" style={{ textDecoration: 'none' }}><GearSix size={16} /> Alert rules</Link>} />
+      <PageHeader title="Alerts & notifications" sub="Real-time events from black boxes and the trip system." />
       <Card pad={false}>
         <div style={{ padding: '0 12px' }}><Tabs value={status} onChange={setStatus} tabs={[
           { id: 'open', label: 'Unresolved', count: db.alerts.filter((a) => a.status !== 'resolved').length }, { id: 'new', label: 'New', count: db.alerts.filter((a) => a.status === 'new').length },

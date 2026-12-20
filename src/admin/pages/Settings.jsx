@@ -11,7 +11,6 @@ const SECTIONS = [
   { id: 'alerts', label: 'Alert rules', icon: BellRinging },
   { id: 'geofence', label: 'Geofences', icon: MapPin },
   { id: 'audio', label: 'Audio & privacy', icon: Waveform },
-  { id: 'roles', label: 'Users & permissions', icon: UsersThree },
   { id: 'region', label: 'Language & region', icon: Translate },
 ]
 
@@ -28,16 +27,16 @@ export default function Settings() {
   const [sp, setSp] = useSearchParams()
   const s = sp.get('s') || 'trip'
   const toast = useToast()
-  const { fleet } = useFleet()
+  const { fleet, actions } = useFleet()
   const [p, setP] = useState({ device: true, proximity: true, radius: 150, ignition: false, endMoving: true, offline: true, autoEnd: false, gpsRequired: true })
   const [al, setAl] = useState({ speed: 90, stop: 15, offline: 30, brake: 0.45, sms: true, email: true, push: true })
   const [au, setAu] = useState({ retention: '90', continuous: true, events: true, remote: true, reason: true, download: 'managers' })
   const set = (obj, setter, k) => (v) => setter({ ...obj, [k]: v })
-  const save = () => toast('Settings saved', 'Changes apply to new trips and alerts.', 'good')
+  const save = () => { actions.saveSettings(SECTIONS.find((x) => x.id === s).label); toast('Settings saved', 'Changes apply to new trips and alerts. Recorded in the audit log.', 'good') }
 
   return (
     <>
-      <PageHeader title="Settings" sub={`Configuration for ${fleet.name}`} />
+      <PageHeader title="System settings" sub={`Rules every operator and driver works under at ${fleet.name}. Changes are recorded in the audit log.`} />
       <div style={{ display: 'grid', gridTemplateColumns: '230px minmax(0,1fr)', gap: 16, alignItems: 'start' }} className="reports-grid">
         <nav className="settings-nav" aria-label="Settings sections">
           {SECTIONS.map((x) => <button key={x.id} aria-current={s === x.id} onClick={() => setSp({ s: x.id })}><x.icon size={16} /> {x.label}</button>)}
@@ -106,23 +105,6 @@ export default function Settings() {
                 <Row title="Retention period" desc="Recordings are deleted automatically after this period unless an administrator places them on hold."><Select value={au.retention} onChange={set(au, setAu, 'retention')} width={130} options={[{ value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: '180', label: '180 days' }]} /></Row>
                 <Row title="Require a reason before listening"><Toggle checked={au.reason} onChange={set(au, setAu, 'reason')} label="Require reason" /></Row>
                 <Row title="Who can download"><Select value={au.download} onChange={set(au, setAu, 'download')} width={200} options={[{ value: 'managers', label: 'Fleet managers only' }, { value: 'safety', label: 'Managers + safety officers' }, { value: 'none', label: 'Nobody' }]} /></Row>
-              </Card>
-            </>
-          )}
-          {s === 'roles' && (
-            <>
-              <Card title="Administrators" pad={false} actions={<Button size="sm" icon={Plus}>Invite admin</Button>}>
-                {ADMINS.map((a) => <div key={a.id} className="list-row"><Avatar name={a.name} /><div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{a.name}</b><span className="cell-sub">{a.role}</span></div><span className="chip">{a.role}</span></div>)}
-              </Card>
-              <Card title="Permissions by role" pad={false}>
-                <div className="table-wrap"><table className="table">
-                  <thead><tr><th>Permission</th>{['Fleet Manager', 'Safety Officer', 'Operations Supervisor', 'Compliance Lead'].map((r) => <th key={r} style={{ textAlign: 'center' }}>{r}</th>)}</tr></thead>
-                  <tbody>
-                    {[['View live tracking', 1, 1, 1, 1], ['Play audio recordings', 1, 1, 0, 0], ['Download audio recordings', 1, 0, 0, 0], ['Request recordings from devices', 1, 1, 0, 0], ['Verify driver documents', 1, 0, 0, 1], ['Suspend drivers', 1, 0, 0, 1], ['End trips (override)', 1, 0, 1, 0], ['Manage vehicles & black boxes', 1, 0, 1, 0], ['Change settings', 1, 0, 0, 0]].map(([p, ...r]) => (
-                      <tr key={p}><td>{p}</td>{r.map((x, i) => <td key={i} style={{ textAlign: 'center' }}>{x ? <Check size={16} weight="bold" color="var(--good-ink)" aria-label="Allowed" /> : <Minus size={16} color="var(--n-300)" aria-label="Not allowed" />}</td>)}</tr>
-                    ))}
-                  </tbody>
-                </table></div>
               </Card>
             </>
           )}

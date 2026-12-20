@@ -61,8 +61,8 @@ export default function Dashboard() {
         <KPI label="Active drivers" value={k.drivers} icon={IdentificationCard} tone="info" sub={`of ${k.driversTotal} verified drivers`} onClick={() => nav('/admin/drivers')} />
         <KPI label="Pending driver checks" value={db.drivers.filter((d) => d.identity === 'pending' || d.license === 'pending').length} icon={ShieldCheck} tone="serious" sub="Identity or license to review" onClick={() => nav('/admin/drivers')} />
         <KPI label="Unresolved alerts" value={k.alerts} icon={BellRinging} tone="serious" sub={`${k.newAlerts} not yet acknowledged`} onClick={() => nav('/admin/alerts')} />
-        <KPI label="Online devices" value={k.online} icon={WifiHigh} tone="good" sub={`${Math.round((k.online / k.total) * 100)}% of black boxes`} onClick={() => nav('/admin/devices')} />
-        <KPI label="Offline devices" value={k.offline} icon={WifiSlash} tone="critical" sub="No data for 30+ min" onClick={() => nav('/admin/devices')} />
+        <KPI label="Online devices" value={k.online} icon={WifiHigh} tone="good" sub={`${Math.round((k.online / k.total) * 100)}% of black boxes`} onClick={() => nav('/admin/vehicles')} />
+        <KPI label="Offline devices" value={k.offline} icon={WifiSlash} tone="critical" sub="No data for 30+ min" onClick={() => nav('/admin/vehicles')} />
       </div>
 
       <div className="g-dash">
@@ -137,7 +137,7 @@ export default function Dashboard() {
             </div>
           ))}
         </Card>
-        <Card title="Device health" sub="Black box connectivity and power" icon={WifiHigh} pad={false} footer={<><span>Firmware 4.2.1 is the latest</span><Link to="/admin/devices">Black boxes</Link></>}>
+        <Card title="Device health" sub="Black box connectivity and power" icon={WifiHigh} pad={false} footer={<><span>Firmware 4.2.1 is the latest</span><Link to="/admin/vehicles">Black boxes</Link></>}>
           <div style={{ padding: 16, borderBottom: '1px solid var(--border)' }}>
             <Donut size={104} thickness={13} data={[
               { label: 'Online', value: k.online, color: 'var(--good)' },
@@ -146,7 +146,7 @@ export default function Dashboard() {
             ]} center={`${Math.round((k.online / k.total) * 100)}%`} centerSub="online" />
           </div>
           {db.vehicles.filter((v) => v.device && (!v.device.online || v.device?.power === 'backup' || v.device?.tamper)).map((v) => (
-            <Link key={v.id} to={`/admin/devices/${v.device.id}`} className="list-row">
+            <Link key={v.id} to={`/admin/vehicles/${v.id}?tab=device`} className="list-row">
               <span className={`ic-box tone-${v.device?.online ? 'warning' : 'critical'}`}>{v.device?.online ? <BatteryHigh size={16} /> : <WifiSlash size={16} />}</span>
               <div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{v.plate}</b><span className="cell-sub">{v.device?.online ? (v.device?.tamper || 'Running on backup battery') : 'No signal'} · {v.device?.serial}</span></div>
               <span className="subtle" style={{ fontSize: 12 }}>{ago(v.device?.lastComm)}</span>

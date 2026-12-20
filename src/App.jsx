@@ -16,6 +16,10 @@ import Behavior from './admin/pages/Behavior.jsx'
 import Alerts from './admin/pages/Alerts.jsx'
 import Reports from './admin/pages/Reports.jsx'
 import Settings from './admin/pages/Settings.jsx'
+import Overview from './super/Overview.jsx'
+import { Registry, VehicleSetup } from './super/Registry.jsx'
+import Users from './super/Users.jsx'
+import Audit from './super/Audit.jsx'
 import DriverApp from './driver/DriverApp.jsx'
 import DesignSystem from './DesignSystem.jsx'
 import { useFleet } from './data/store.jsx'
@@ -26,15 +30,16 @@ function ReviewBar() {
   const nav = useNavigate()
   const { actions } = useFleet()
   const toast = useToast()
-  const exp = loc.pathname.startsWith('/driver') ? 'driver' : loc.pathname.startsWith('/design-system') ? 'ds' : 'admin'
+  const exp = loc.pathname.startsWith('/driver') ? 'driver' : loc.pathname.startsWith('/super') ? 'super' : loc.pathname.startsWith('/design-system') ? 'ds' : 'admin'
   return (
     <div className="review-bar">
       <span className="rb-brand"><Cube size={18} weight="duotone" /> BlackBox</span>
       <span className="rb-tag hide-sm">DESIGN REVIEW</span>
       <label className="row" style={{ gap: 8 }}>
         <span className="hide-sm">Experience</span>
-        <select value={exp === 'driver' ? 'driver' : 'admin'} onChange={(e) => nav(e.target.value === 'driver' ? '/driver' : '/admin')} aria-label="Switch experience">
-          <option value="admin">Admin Dashboard</option>
+        <select value={exp === 'ds' ? 'admin' : exp} onChange={(e) => nav({ admin: '/admin', super: '/super', driver: '/driver' }[e.target.value])} aria-label="Switch experience">
+          <option value="admin">Operator Dashboard</option>
+          <option value="super">Super Admin Console</option>
           <option value="driver">Driver Mobile App</option>
         </select>
       </label>
@@ -53,13 +58,11 @@ export default function App() {
       <ReviewBar />
       <Routes>
         <Route path="/" element={<Navigate to="/admin" replace />} />
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/admin" element={<AdminLayout key="operator" area="operator" />}>
           <Route index element={<Dashboard />} />
           <Route path="live" element={<LiveTracking />} />
           <Route path="vehicles" element={<Vehicles />} />
           <Route path="vehicles/:id" element={<VehicleProfile />} />
-          <Route path="devices" element={<Devices />} />
-          <Route path="devices/:id" element={<DeviceProfile />} />
           <Route path="drivers" element={<Drivers />} />
           <Route path="drivers/:id" element={<DriverProfile />} />
           <Route path="trips" element={<Trips />} />
@@ -68,8 +71,18 @@ export default function App() {
           <Route path="behavior" element={<Behavior />} />
           <Route path="alerts" element={<Alerts />} />
           <Route path="reports" element={<Reports />} />
-          <Route path="settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Route>
+        <Route path="/super" element={<AdminLayout key="super" area="super" />}>
+          <Route index element={<Overview />} />
+          <Route path="vehicles" element={<Registry />} />
+          <Route path="vehicles/:id" element={<VehicleSetup />} />
+          <Route path="devices" element={<Devices />} />
+          <Route path="devices/:id" element={<DeviceProfile />} />
+          <Route path="users" element={<Users />} />
+          <Route path="audit" element={<Audit />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="*" element={<Navigate to="/super" replace />} />
         </Route>
         <Route path="/driver" element={<DriverApp />} />
         <Route path="/design-system" element={<DesignSystem />} />

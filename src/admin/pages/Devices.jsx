@@ -37,7 +37,7 @@ export default function Devices() {
         <KPI label="Waiting for config" value={devs.filter((d) => d.configState.status === 'pending').length} icon={Gear} tone="warning" sub="Sent, not yet confirmed" onClick={() => setStatus('pending')} />
       </div>
       <Card pad={false}>
-        <DataTable rows={rows} onRowClick={(d) => nav(`/admin/devices/${d.id}`)} pageSize={12} initialSort={{ key: 'serial', dir: 'asc' }}
+        <DataTable rows={rows} onRowClick={(d) => nav(`/super/devices/${d.id}`)} pageSize={12} initialSort={{ key: 'serial', dir: 'asc' }}
           toolbar={
             <div className="table-toolbar">
               <Search value={q} onChange={setQ} placeholder="Search serial, QR code or plate" width={280} />
@@ -84,7 +84,7 @@ function AddDevice({ open, onClose, existing }) {
     actions.addDevice(serial, f.model, f.note.trim())
     toast(`${serial} added to stock`, 'A trip QR code was issued. Install it in a truck to use it.')
     onClose(); setF({ serial: '', model: 'BX-700', note: '' }); setTouched(false)
-    nav(`/admin/devices/${serial}`)
+    nav(`/super/devices/${serial}`)
   }
   return (
     <Modal open={open} onClose={onClose} icon={Cpu} title="Add a black box" description="New boxes go into stock with their own trip QR code. Install them in a truck from the box’s page."

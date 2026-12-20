@@ -2,33 +2,51 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import {
   SquaresFour, MapTrifold, Truck, Cpu, IdentificationCard, Path, Waveform, Gauge, BellRinging, ChartBar, GearSix,
-  MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut,
+  MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut, UsersThree, ClipboardText, Faders, Wrench, ShieldStar,
 } from '@phosphor-icons/react'
 import { useFleet } from '../data/store.jsx'
 import { Avatar, Dot } from '../ds/index.jsx'
 
-export const NAV = [
-  { group: 'Overview', items: [
-    { to: '/admin', label: 'Dashboard', icon: SquaresFour, end: true },
-    { to: '/admin/live', label: 'Live Tracking', icon: MapTrifold },
-  ] },
-  { group: 'Fleet', items: [
-    { to: '/admin/vehicles', label: 'Vehicles', icon: Truck },
-    { to: '/admin/devices', label: 'Black boxes', icon: Cpu, count: 'devices' },
-    { to: '/admin/drivers', label: 'Drivers', icon: IdentificationCard, count: 'drivers' },
-    { to: '/admin/trips', label: 'Trips & Routes', icon: Path, count: 'trips' },
-  ] },
-  { group: 'Safety', items: [
-    { to: '/admin/audio', label: 'Audio Recordings', icon: Waveform },
-    { to: '/admin/behavior', label: 'Driving Behavior', icon: Gauge },
-  ] },
-  { group: 'Operations', items: [
-    { to: '/admin/alerts', label: 'Alerts & Notifications', icon: BellRinging, count: 'alerts' },
-    { to: '/admin/reports', label: 'Reports & Analytics', icon: ChartBar },
-  ] },
-]
+// Operator: day-to-day tracking. Super Admin: system configuration only.
+export const NAV = {
+  operator: [
+    { group: 'Overview', items: [
+      { to: '/admin', label: 'Dashboard', icon: SquaresFour, end: true },
+      { to: '/admin/live', label: 'Live Tracking', icon: MapTrifold },
+    ] },
+    { group: 'Fleet', items: [
+      { to: '/admin/vehicles', label: 'Vehicles', icon: Truck },
+      { to: '/admin/drivers', label: 'Drivers', icon: IdentificationCard, count: 'drivers' },
+      { to: '/admin/trips', label: 'Trips & Routes', icon: Path, count: 'trips' },
+    ] },
+    { group: 'Safety', items: [
+      { to: '/admin/audio', label: 'Audio Recordings', icon: Waveform },
+      { to: '/admin/behavior', label: 'Driving Behavior', icon: Gauge },
+    ] },
+    { group: 'Operations', items: [
+      { to: '/admin/alerts', label: 'Alerts & Notifications', icon: BellRinging, count: 'alerts' },
+      { to: '/admin/reports', label: 'Reports & Analytics', icon: ChartBar },
+    ] },
+  ],
+  super: [
+    { group: 'Console', items: [
+      { to: '/super', label: 'System overview', icon: SquaresFour, end: true },
+    ] },
+    { group: 'Fleet setup', items: [
+      { to: '/super/vehicles', label: 'Vehicle registry', icon: Truck, count: 'noBox' },
+      { to: '/super/devices', label: 'Black boxes', icon: Cpu, count: 'devices' },
+    ] },
+    { group: 'Access', items: [
+      { to: '/super/users', label: 'Users & roles', icon: UsersThree, count: 'invited' },
+      { to: '/super/audit', label: 'Audit log', icon: ClipboardText },
+    ] },
+    { group: 'System', items: [
+      { to: '/super/settings', label: 'System settings', icon: Faders },
+    ] },
+  ],
+}
 
-function GlobalSearch() {
+function GlobalSearch({ area }) {
   const { db } = useFleet()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
@@ -42,18 +60,23 @@ function GlobalSearch() {
   const res = useMemo(() => {
     const s = q.trim().toLowerCase()
     if (s.length < 2) return null
+    const base = area === 'super' ? '/super' : '/admin'
+    if (area === 'super') return {
+      Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.vin}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/super/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
+      'Black boxes': db.devices.filter((d) => `${d.serial} ${d.qr.code}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/super/devices/${d.id}`, title: d.serial, sub: d.label, icon: Cpu })),
+      Users: db.users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(s)).slice(0, 3).map((u) => ({ to: '/super/users', title: u.name, sub: u.email, icon: UsersThree })),
+    }
     return {
       Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.make} ${v.model}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/admin/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
-      'Black boxes': db.devices.filter((d) => `${d.serial} ${d.qr.code}`.toLowerCase().includes(s)).slice(0, 3).map((d) => ({ to: `/admin/devices/${d.id}`, title: d.serial, sub: d.label, icon: Cpu })),
       Drivers: db.drivers.filter((d) => `${d.name} ${d.id} ${d.phone}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/admin/drivers/${d.id}`, title: d.name, sub: d.id, icon: IdentificationCard })),
       Trips: db.trips.filter((t) => t.id.toLowerCase().includes(s)).slice(0, 3).map((t) => ({ to: `/admin/trips/${t.id}`, title: t.id, sub: t.status, icon: Path })),
     }
-  }, [q, db])
+  }, [q, db, area]) // eslint-disable-line
   const any = res && Object.values(res).some((a) => a.length)
   return (
     <div className="gsearch search" ref={ref} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <MagnifyingGlass size={15} />
-      <input className="input" placeholder="Search plates, drivers, trips, black boxes…" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} aria-label="Global search" style={{ height: 36, background: 'var(--n-50)' }} />
+      <input className="input" placeholder={area === 'super' ? 'Search plates, black boxes, users…' : 'Search plates, drivers, trips…'} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} aria-label="Global search" style={{ height: 36, background: 'var(--n-50)' }} />
       <span className="kbd hide-sm" style={{ position: 'absolute', insetInlineEnd: 10, top: 9 }}>Ctrl K</span>
       {open && res && (
         <div className="gsearch-results">
@@ -75,8 +98,10 @@ function GlobalSearch() {
   )
 }
 
-export default function AdminLayout() {
-  const { db, me, fleet } = useFleet()
+export default function AdminLayout({ area = 'operator' }) {
+  const { db, me, fleet, setRole } = useFleet()
+  useEffect(() => { setRole(area) }, [area, setRole])
+  const isSuper = area === 'super'
   const [navOpen, setNavOpen] = useState(false)
   const loc = useLocation()
   useEffect(() => { setNavOpen(false); window.scrollTo(0, 0) }, [loc.pathname])
@@ -85,20 +110,22 @@ export default function AdminLayout() {
     alerts: db.alerts.filter((a) => a.status === 'new').length,
     drivers: db.drivers.filter((d) => d.identity === 'pending' || d.license === 'pending' || d.license === 'expired').length,
     trips: db.trips.filter((t) => t.status === 'active').length,
-    devices: db.devices.filter((d) => d.configState.status === 'pending' || (d.status === 'installed' && !d.online)).length,
+    devices: db.devices.filter((d) => d.configState.status === 'pending').length,
+    noBox: db.vehicles.filter((v) => !v.deviceId).length,
+    invited: db.users.filter((u) => u.status === 'invited').length,
   }
   const online = db.vehicles.filter((v) => v.device?.online).length
 
   return (
-    <div className={`shell ${navOpen ? 'nav-open' : ''}`} onClick={(e) => navOpen && e.target === e.currentTarget && setNavOpen(false)}>
+    <div className={`shell ${isSuper ? 'shell-super' : ''} ${navOpen ? 'nav-open' : ''}`} onClick={(e) => navOpen && e.target === e.currentTarget && setNavOpen(false)}>
       <aside className="sidebar" aria-label="Main navigation">
         <div className="sb-brand">
-          <div className="sb-logo"><ShieldCheck size={18} weight="fill" /></div>
-          <div><div className="sb-name">BlackBox</div><div className="sb-sub">Heavy Vehicle Intelligence</div></div>
+          <div className="sb-logo">{isSuper ? <ShieldStar size={18} weight="fill" /> : <ShieldCheck size={18} weight="fill" />}</div>
+          <div><div className="sb-name">BlackBox</div><div className="sb-sub">{isSuper ? 'Super Admin console' : 'Operator dashboard'}</div></div>
         </div>
         <div className="sb-fleet"><Buildings size={16} /> <span className="grow">{fleet.name}</span><CaretUpDown size={14} /></div>
         <nav>
-          {NAV.map((g) => (
+          {NAV[area].map((g) => (
             <div key={g.group}>
               <div className="sb-group">{g.group}</div>
               {g.items.map((it) => (
@@ -106,14 +133,12 @@ export default function AdminLayout() {
                   {({ isActive }) => (<>
                     <it.icon size={18} weight={isActive ? 'fill' : 'regular'} />
                     {it.label}
-                    {it.count && counts[it.count] > 0 && <span className={`sb-count ${it.count === 'trips' || it.count === 'drivers' ? 'muted' : ''}`}>{counts[it.count]}</span>}
+                    {it.count && counts[it.count] > 0 && <span className={`sb-count ${['trips', 'drivers', 'invited'].includes(it.count) ? 'muted' : ''}`}>{counts[it.count]}</span>}
                   </>)}
                 </NavLink>
               ))}
             </div>
           ))}
-          <div className="sb-group">System</div>
-          <NavLink to="/admin/settings" className={({ isActive }) => `sb-link ${isActive ? 'active' : ''}`}><GearSix size={18} /> Settings</NavLink>
         </nav>
         <div className="sb-foot">
           <div className="sb-user">
@@ -126,13 +151,14 @@ export default function AdminLayout() {
       <div className="main">
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setNavOpen(true)} aria-label="Open navigation"><List size={20} /></button>
-          <GlobalSearch />
+          <GlobalSearch area={area} />
           <span className="grow" />
+          {isSuper ? <span className="role-pill hide-sm"><ShieldStar size={14} weight="fill" /> Super Admin · configuration only</span> : <>
           <span className="live-pill hide-sm"><Dot tone="good" pulse /> {online}/{db.vehicles.length} devices online</span>
           <Link to="/admin/alerts" className="icon-btn" aria-label={`${counts.alerts} new alerts`}>
             <BellRinging size={19} />
             {counts.alerts > 0 && <span className="pip">{counts.alerts}</span>}
-          </Link>
+          </Link></>}
         </header>
         <main className="content">
           <Outlet />

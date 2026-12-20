@@ -103,7 +103,18 @@ export const ADMINS = [
   { id: 'ADM-02', name: 'Rania Mostafa', role: 'Safety Officer', initials: 'RM' },
   { id: 'ADM-03', name: 'Hany Shokry', role: 'Operations Supervisor', initials: 'HS' },
   { id: 'ADM-04', name: 'Dina Abdelrahman', role: 'Compliance Lead', initials: 'DA' },
+  { id: 'ADM-00', name: 'Tarek Zaher', role: 'Super Admin', initials: 'TZ' },
 ]
+export const SUPER_ADMIN = ADMINS.find((a) => a.id === 'ADM-00')
+
+// Console roles. Super Admin configures the system; the operator roles run day-to-day tracking.
+export const ROLES = {
+  super_admin: { label: 'Super Admin', area: 'Configuration console' },
+  fleet_manager: { label: 'Fleet Manager', area: 'Operator dashboard' },
+  safety_officer: { label: 'Safety Officer', area: 'Operator dashboard' },
+  ops_supervisor: { label: 'Operations Supervisor', area: 'Operator dashboard' },
+  compliance: { label: 'Compliance Lead', area: 'Operator dashboard' },
+}
 
 export function buildSeed(now = Date.now()) {
   seed = 42
@@ -115,6 +126,14 @@ export function buildSeed(now = Date.now()) {
   const audit = []
   const notifications = []
   const devices = []
+  const users = [
+    { id: 'ADM-00', name: 'Tarek Zaher', email: 't.zaher@deltaline.example', role: 'super_admin', status: 'active', lastLogin: now - 12 * MIN, mfa: true },
+    { id: 'ADM-01', name: 'Nour El-Din Fahmy', email: 'n.fahmy@deltaline.example', role: 'fleet_manager', status: 'active', lastLogin: now - 4 * MIN, mfa: true },
+    { id: 'ADM-02', name: 'Rania Mostafa', email: 'r.mostafa@deltaline.example', role: 'safety_officer', status: 'active', lastLogin: now - 2 * HOUR, mfa: true },
+    { id: 'ADM-03', name: 'Hany Shokry', email: 'h.shokry@deltaline.example', role: 'ops_supervisor', status: 'active', lastLogin: now - 26 * HOUR, mfa: false },
+    { id: 'ADM-04', name: 'Dina Abdelrahman', email: 'd.abdelrahman@deltaline.example', role: 'compliance', status: 'active', lastLogin: now - 3 * DAY, mfa: true },
+    { id: 'ADM-05', name: 'Sara Helmy', email: 's.helmy@deltaline.example', role: 'ops_supervisor', status: 'invited', lastLogin: null, mfa: false },
+  ]
 
   // ---------- Drivers ----------
   DRIVERS_RAW.forEach(([id, name, nameAr, phone, identity, license, status, expiryDays], i) => {
@@ -384,7 +403,7 @@ export function buildSeed(now = Date.now()) {
     { id: 'N3', driverId: 'DRV-2041', kind: 'success', title: 'Driving license approved', titleAr: 'تم قبول رخصة القيادة', body: 'You can start trips.', bodyAr: 'يمكنك بدء الرحلات.', at: now - 40 * DAY, read: true },
   )
 
-  return { vehicles, drivers, trips, alerts, recordings, audit, devices, notifications, generatedAt: now }
+  return { vehicles, drivers, trips, alerts, recordings, audit, devices, users, notifications, generatedAt: now }
 }
 
 function locLabel(v, vid) {

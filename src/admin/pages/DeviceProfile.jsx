@@ -20,19 +20,19 @@ export default function DeviceProfile() {
   const tab = sp.get('tab') || 'overview'
   const [modal, setModal] = useState(null)
   const d = db.devices.find((x) => x.id === id)
-  if (!d) return <Empty icon={Cpu} title="Black box not found" action={<Link to="/admin/devices">Back to black boxes</Link>} />
+  if (!d) return <Empty icon={Cpu} title="Black box not found" action={<Link to="/super/devices">Back to black boxes</Link>} />
   const v = db.vehicles.find((x) => x.id === d.vehicleId)
   const installed = d.status === 'installed'
 
   return (
     <>
-      <div className="crumbs"><Link to="/admin/devices"><CaretLeft size={12} /> Black boxes</Link> / <span className="mono">{d.serial}</span></div>
+      <div className="crumbs"><Link to="/super/devices"><CaretLeft size={12} /> Black boxes</Link> / <span className="mono">{d.serial}</span></div>
       <Card pad={false}>
         <div className="profile-h">
           <div className="ph-icon"><Cpu size={28} weight="duotone" /></div>
           <div className="grow col" style={{ gap: 6 }}>
             <div className="row wrap" style={{ gap: 10 }}><h1 className="mono">{d.serial}</h1><Status map={DEVICE_STATUS} value={d.status} />{installed && (d.online ? <Badge tone="good">Online</Badge> : <Badge tone="critical">Offline</Badge>)}</div>
-            <span className="muted">{d.label} · firmware {d.firmware} · {v ? <>installed in <Link to={`/admin/vehicles/${v.id}`}>{v.plate}</Link></> : 'not installed in a truck'}</span>
+            <span className="muted">{d.label} · firmware {d.firmware} · {v ? <>installed in <Link to={`/super/vehicles/${v.id}`}>{v.plate}</Link></> : 'not installed in a truck'}</span>
           </div>
           <div className="row wrap">
             {installed ? <>
@@ -43,7 +43,7 @@ export default function DeviceProfile() {
           </div>
         </div>
         <div className="profile-stats">
-          <div><span className="ps-l">Truck</span><span className="ps-v">{v ? <Link to={`/admin/vehicles/${v.id}`}>{v.plate}</Link> : 'None'}</span></div>
+          <div><span className="ps-l">Truck</span><span className="ps-v">{v ? <Link to={`/super/vehicles/${v.id}`}>{v.plate}</Link> : 'None'}</span></div>
           <div><span className="ps-l">Connection</span><span className="ps-v"><Connection d={d} /></span></div>
           <div><span className="ps-l">Trip QR code</span><span className="ps-v">{d.qr.status === 'active' ? <Badge tone="good">Active</Badge> : <Badge tone="critical">Deactivated</Badge>}</span></div>
           <div><span className="ps-l">Configuration</span><span className="ps-v"><Status map={CONFIG_STATE} value={d.configState.status} /></span></div>
@@ -103,7 +103,7 @@ function Overview({ d, v, onAssign }) {
         <Card title="Installed in" icon={Truck}>
           {v ? (
             <div className="col" style={{ gap: 10 }}>
-              <div className="row" style={{ gap: 10 }}><span className="avatar sq" style={{ width: 40, height: 40 }}><Truck size={20} /></span><div className="cell-stack"><Link to={`/admin/vehicles/${v.id}`} style={{ fontWeight: 650, fontSize: 15 }}>{v.plate}</Link><span className="cell-sub">{v.make} {v.model} · {v.type}</span></div></div>
+              <div className="row" style={{ gap: 10 }}><span className="avatar sq" style={{ width: 40, height: 40 }}><Truck size={20} /></span><div className="cell-stack"><Link to={`/super/vehicles/${v.id}`} style={{ fontWeight: 650, fontSize: 15 }}>{v.plate}</Link><span className="cell-sub">{v.make} {v.model} · {v.type}</span></div></div>
               <KV compact items={[['Truck status', <Status map={VEHICLE_STATUS} value={v.status} />], ['Since', fmtDate(d.installedAt)]]} />
             </div>
           ) : <Empty icon={Truck} title="Not installed" action={d.status === 'in_stock' && <Button size="sm" variant="primary" onClick={onAssign}>Install in a truck</Button>}>{d.status === 'in_stock' ? 'This box is in stock and ready to install.' : 'Return it to stock before installing.'}</Empty>}
@@ -135,7 +135,7 @@ function History({ d }) {
             {h.action === 'installed' || h.action === 'removed' ? <Truck size={16} /> : h.action.startsWith('qr') ? <QrCode size={16} /> : h.action.startsWith('config') ? <Gear size={16} /> : <Package size={16} />}
           </span>
           <div className="cell-stack grow">
-            <b style={{ fontWeight: 600 }}>{DEVICE_EVENT[h.action] || h.action} {h.vehicleId && (V[h.vehicleId] ? <Link to={`/admin/vehicles/${h.vehicleId}`}>{V[h.vehicleId].plate}</Link> : h.vehicleId)}</b>
+            <b style={{ fontWeight: 600 }}>{DEVICE_EVENT[h.action] || h.action} {h.vehicleId && (V[h.vehicleId] ? <Link to={`/super/vehicles/${h.vehicleId}`}>{V[h.vehicleId].plate}</Link> : h.vehicleId)}</b>
             {h.note && <span className="cell-sub">{h.note}</span>}
             <span className="cell-sub">{h.by ? <AdminName id={h.by} /> : 'Reported by the device'}</span>
           </div>

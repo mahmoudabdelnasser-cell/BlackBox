@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   Truck, Play, Pause, DownloadSimple, Lock, Gauge, Warning, Lightning, MapPin, WifiSlash, PlugsConnected, HandPalm, Siren,
   Engine, BatteryLow, ArrowsClockwise, Timer, SteeringWheel, X, Path, User, Broadcast, SpeakerHigh, SpeakerSlash, Stop, Headphones, CircleNotch,
@@ -10,14 +10,18 @@ import { Avatar, Badge, Button, KV, Modal, Field, Select, Status, Dot, Cond } fr
 import { startCabinAudio, stopCabinAudio } from './cabinAudio.js'
 import { MOTION, VEHICLE_STATUS, ago, fmtDur, fmtSec, fmtDateTime, num } from '../data/format.js'
 
+// Links stay inside the console in use: /admin (operator) or /super (Super Admin).
+export function useBase() { return useLocation().pathname.startsWith('/super') ? '/super' : '/admin' }
+
 export function VehicleCell({ v, sub }) {
+  const base = useBase()
   if (!v) return <span className="subtle">—</span>
   const stop = (e) => e.stopPropagation()
   // The plate is the link, so a link in `sub` (e.g. a trip) never nests inside another anchor.
   return (
     <span className="cell-person">
       <span className="avatar sq" style={{ width: 30, height: 30 }}><Truck size={15} /></span>
-      <span className="cell-stack"><Link to={`/admin/vehicles/${v.id}`} onClick={stop} className="cell-main" style={{ color: 'inherit' }}>{v.plate}</Link><span className="cell-sub">{sub ?? `${v.make} ${v.model}`}</span></span>
+      <span className="cell-stack"><Link to={`${base}/vehicles/${v.id}`} onClick={stop} className="cell-main" style={{ color: 'inherit' }}>{v.plate}</Link><span className="cell-sub">{sub ?? `${v.make} ${v.model}`}</span></span>
     </span>
   )
 }

@@ -15,7 +15,7 @@ import {
 } from '../../data/format.js'
 import { useLookups, DriverCell, TripLink, AudioPlayer, DeviceSignal, CapList, AdminName, LiveDuration, LiveListen } from '../shared.jsx'
 import { QrArt } from '../../ds/QrArt.jsx'
-import { AssignModal, RemoveModal, Connection } from '../devices.jsx'
+import { Connection } from '../devices.jsx'
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: Info }, { id: 'live', label: 'Live tracking', icon: MapTrifold }, { id: 'trips', label: 'Trips', icon: Path },
@@ -33,7 +33,6 @@ export default function VehicleProfile() {
   const v = v0 ? { ...v0, live: vehicleLive(v0, db, now) } : null
   const trips = db.trips.filter((t) => t.vehicleId === id).sort((a, b) => b.start - a.start)
   const recs = db.recordings.filter((r) => r.vehicleId === id)
-  const [assign, setAssign] = useState(false)
   if (!v0) return <Empty icon={Truck} title="Vehicle not found" action={<Link to="/admin/vehicles">Back to vehicles</Link>} />
 
   return (
@@ -47,8 +46,7 @@ export default function VehicleProfile() {
             <span className="muted">{v.make} {v.model} · {v.type} · {v.year} · <span className="mono">{v.id}</span></span>
           </div>
           <div className="row wrap">
-            {v.device ? <Link to={`/admin/devices/${v.device.id}`} className="btn btn-secondary" style={{ textDecoration: 'none' }}><Cpu size={16} /> {v.device.serial}</Link> : <Button variant="primary" icon={Cpu} onClick={() => setAssign(true)}>Install black box</Button>}
-            <Button icon={PencilSimple}>Edit</Button>
+            {v.device ? <Button icon={Cpu} onClick={() => setSp({ tab: 'device' })}><span className="mono">{v.device.serial}</span></Button> : <Badge tone="warning">No black box</Badge>}
           </div>
         </div>
         <div className="profile-stats">
@@ -69,8 +67,7 @@ export default function VehicleProfile() {
       {tab === 'audio' && <AudioTab v={v} recs={recs} />}
       {tab === 'behavior' && <BehaviorTab v={v} trips={trips} />}
       {tab === 'diagnostics' && <DiagnosticsTab v={v} />}
-      {tab === 'device' && <DeviceTab v={v} onAssign={() => setAssign(true)} />}
-      <AssignModal open={assign} onClose={() => setAssign(false)} vehicle={v0} />
+      {tab === 'device' && <DeviceTab v={v} />}
     </>
   )
 }
@@ -98,9 +95,9 @@ function Overview({ v, trips }) {
       </div>
       <div className="col" style={{ gap: 16 }}>
         <Card pad={false}><FleetMap vehicles={[v]} selectedId={v.id} height={220} legend={false} compact fit={v.live.at ? [v.live.at] : undefined} routes={v.live.trip ? [{ path: v.live.route.path, travelled: v.live.travelled }] : []} /></Card>
-        <Card title="Black box" icon={Cpu} actions={v.device && <Link to={`/admin/devices/${v.device.id}`}>Open</Link>}>
+        <Card title="Black box" icon={Cpu} actions={v.device && <Link to="?tab=device">Details</Link>}>
           {v.device ? <KV compact items={[['Serial', <span className="mono">{v.device.serial}</span>], ['Model', v.device?.label], ['Connection', <DeviceSignal v={v} />], ['Firmware', v.device.firmware], ['Power', v.device.power === 'main' ? 'Vehicle power' : v.device.power === 'backup' ? <Badge tone="warning">Backup battery</Badge> : 'Unknown']]} />
-            : <Empty icon={Cpu} title="No black box installed" action={<Link to="?tab=device">Install one</Link>}>Drivers cannot start trips with this truck, and there is no tracking or audio.</Empty>}
+            : <Empty icon={Cpu} title="No black box installed" >Drivers cannot start trips with this truck, and there is no tracking or audio. Ask the Super Admin to install one.</Empty>}
         </Card>
         {v.device && (
           <Card title="Trip QR code" icon={QrCode} sub={`Printed on black box ${v.device.serial}`}>
@@ -109,7 +106,6 @@ function Overview({ v, trips }) {
               <div className="col" style={{ gap: 4 }}>
                 <span className="mono" style={{ fontSize: 12 }}>{v.device.qr.code}</span>
                 {v.device.qr.status === 'active' ? <Badge tone="good">Active</Badge> : <Badge tone="critical">Deactivated</Badge>}
-                <Link to={`/admin/devices/${v.device.id}?tab=qr`} style={{ fontSize: 12 }}>Manage on the black box</Link>
               </div>
             </div>
           </Card>
@@ -319,25 +315,24 @@ export function DiagnosticsTab({ v }) {
   )
 }
 
-function DeviceTab({ v, onAssign }) {
-  const [remove, setRemove] = useState(false)
+function DeviceTab({ v }) {
   const d = v.device
   if (!d) return (
-    <Card><Empty icon={Cpu} title={`No black box in ${v.plate}`} action={<Button variant="primary" icon={Cpu} onClick={onAssign}>Install black box</Button>}>
-      Without a box there is no tracking, no audio and no trip QR code, so drivers cannot start trips with this truck.
+    <Card><Empty icon={Cpu} title={`No black box in ${v.plate}`} >
+      Without a box there is no tracking, no audio and no trip QR code, so drivers cannot start trips with this truck. Black boxes are installed by the Super Admin.
     </Empty></Card>
   )
   return (
     <div className="g-side">
       <div className="col" style={{ gap: 16 }}>
         {d.tamper && <Callout tone="critical" icon={ShieldWarning} title="Tampering alert.">{d.tamper}. Inspect the unit before the next trip.</Callout>}
-        <Card title="Installed black box" icon={Cpu} actions={<Link to={`/admin/devices/${d.id}`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Open black box</Link>}>
+        <Card title="Installed black box" icon={Cpu}>
           <div className="g-2" style={{ gap: 24 }}>
-            <KV items={[['Serial number', <Link to={`/admin/devices/${d.id}`} className="mono">{d.serial}</Link>], ['Model', d.label], ['Firmware', d.firmware], ['Connection', <Connection d={d} />], ['Signal', d.signal], ['GPS', d.gpsFix ? 'Fix acquired' : 'No fix']]} />
-            <KV items={[['Installed', fmtDate(d.installedAt)], ['Installed by', d.installedBy], ['Power source', d.power === 'main' ? 'Vehicle power' : d.power === 'backup' ? <Badge tone="warning">Backup battery</Badge> : 'Unknown'], ['Backup battery', d.backupBattery != null ? `${d.backupBattery}%` : <Unsupported text="No backup battery" />], ['Configuration', <span><Status map={CONFIG_STATE} value={d.configState.status} /> <Link to={`/admin/devices/${d.id}?tab=config`} style={{ fontSize: 12 }}>Edit</Link></span>], ['Tamper sensor', d.tamper ? <Badge tone="critical">Triggered</Badge> : <Badge tone="good">Sealed</Badge>]]} />
+            <KV items={[['Serial number', <span className="mono">{d.serial}</span>], ['Model', d.label], ['Firmware', d.firmware], ['Connection', <Connection d={d} />], ['Signal', d.signal], ['GPS', d.gpsFix ? 'Fix acquired' : 'No fix']]} />
+            <KV items={[['Installed', fmtDate(d.installedAt)], ['Installed by', d.installedBy], ['Power source', d.power === 'main' ? 'Vehicle power' : d.power === 'backup' ? <Badge tone="warning">Backup battery</Badge> : 'Unknown'], ['Backup battery', d.backupBattery != null ? `${d.backupBattery}%` : <Unsupported text="No backup battery" />], ['Configuration', <Status map={CONFIG_STATE} value={d.configState.status} />], ['Tamper sensor', d.tamper ? <Badge tone="critical">Triggered</Badge> : <Badge tone="good">Sealed</Badge>]]} />
           </div>
           <div className="divider" style={{ margin: '14px 0' }} />
-          <div className="row wrap"><Button icon={ArrowsLeftRight} onClick={onAssign}>Replace black box</Button><Button variant="danger-soft" icon={SignOut} onClick={() => setRemove(true)}>Remove from truck</Button></div>
+          <span className="subtle" style={{ fontSize: 12.5 }}>Installing, replacing and configuring black boxes is done by the Super Admin.</span>
         </Card>
         <Card title="Capabilities of this black box" sub="Features depend on the installed model"><CapList v={v} /></Card>
       </div>
@@ -346,10 +341,8 @@ function DeviceTab({ v, onAssign }) {
           <QrArt code={d.qr.code} size={150} />
           <span className="mono">{d.qr.code}</span>
           {d.qr.status === 'active' ? <Badge tone="good">Active</Badge> : <Badge tone="critical">Deactivated – scans are refused</Badge>}
-          <Link to={`/admin/devices/${d.id}?tab=qr`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Manage QR code</Link>
         </div>
       </Card>
-      <RemoveModal open={remove} onClose={() => setRemove(false)} device={d} />
     </div>
   )
 }
