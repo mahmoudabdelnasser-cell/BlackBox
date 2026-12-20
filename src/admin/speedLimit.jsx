@@ -65,7 +65,7 @@ function NumEdit({ value, onCommit, disabled }) {
   )
 }
 
-function Dial({ kmh, onChange, now, road }) {
+function Dial({ kmh, onChange, now, road, instant }) {
   const ref = useRef(null)
   const [drag, setDrag] = useState(false)
   const dragging = useRef(false)
@@ -73,7 +73,7 @@ function Dial({ kmh, onChange, now, road }) {
   const fromPointer = (e) => {
     const b = ref.current.getBoundingClientRect()
     const x = ((e.clientX - b.left) / b.width) * 240 - G.cx
-    const y = ((e.clientY - b.top) / b.height) * 180 - G.cy
+    const y = ((e.clientY - b.top) / b.height) * 196 - G.cy
     let a = (Math.atan2(y, x) * 180) / Math.PI
     if (a < 90) a += 360
     onChange(snap(((Math.min(405, Math.max(135, a)) - 135) / 270) * G.max))
@@ -81,7 +81,7 @@ function Dial({ kmh, onChange, now, road }) {
   const ticks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
   const slow = now != null && now > kmh
   return (
-    <svg ref={ref} viewBox="0 0 240 180" className={`sl-gauge ${drag ? 'dragging' : ''} ${road ? 'road' : ''}`} role="presentation"
+    <svg ref={ref} viewBox="0 0 240 196" className={`sl-gauge ${drag || instant ? 'dragging' : ''} ${road ? 'road' : ''}`} role="presentation"
       onPointerDown={road ? undefined : (e) => { e.currentTarget.setPointerCapture?.(e.pointerId); dragging.current = true; setDrag(true); fromPointer(e) }}
       onPointerMove={(e) => dragging.current && fromPointer(e)} onPointerUp={(e) => { if (dragging.current) fromPointer(e); end() }} onPointerCancel={end}>
       <path d={arc(0, G.max)} className="sl-track" />
@@ -105,6 +105,8 @@ export function SpeedLimitModal({ v, open, onClose }) {
   const [mode, setMode] = useState(current?.mode === 'road' ? 'road' : 'fixed')
   const [kmh, setKmh] = useState(current?.mode === 'fixed' ? current.kmh : 80)
   const [done, setDone] = useState(false)
+  // while the slider is held, the dial follows it directly instead of springing to each value
+  const [sliding, setSliding] = useState(false)
   const setting = mode === 'road' ? { mode: 'road', kmh: null } : { mode: 'fixed', kmh }
   const same = current && current.mode === setting.mode && (setting.mode === 'road' || current.kmh === setting.kmh)
   const moving = v.live?.motion === 'moving'
@@ -135,7 +137,7 @@ export function SpeedLimitModal({ v, open, onClose }) {
         <div className={`sl-stage ${done ? 'done' : ''}`}>
           {mode === 'fixed' ? (
             <>
-              <Dial kmh={kmh} onChange={(k) => !done && pickKmh(k)} now={speed} />
+              <Dial kmh={kmh} onChange={(k) => !done && pickKmh(k)} now={speed} instant={sliding} />
               <div className="sl-readout">
                 <NumEdit value={kmh} onCommit={pickKmh} disabled={done} />
                 <span className="sl-unit">km/h max</span>
@@ -164,7 +166,8 @@ export function SpeedLimitModal({ v, open, onClose }) {
         {(
           <div className={`sl-controls ${mode === 'road' ? 'dim' : ''}`}>
             <Button size="sm" icon={Minus} onClick={() => step(-5)} disabled={(mode === 'fixed' && kmh <= SPEED_MIN) || done} aria-label="5 km/h slower" />
-            <input type="range" min={SPEED_MIN} max={SPEED_MAX} step={5} value={kmh} onChange={(e) => pickKmh(Number(e.target.value))} disabled={done} aria-label="Speed limit in km/h" aria-valuetext={mode === 'road' ? 'Road speed' : `${kmh} km/h`} className="grow" />
+            <input type="range" min={SPEED_MIN} max={SPEED_MAX} step={1} value={kmh} onChange={(e) => pickKmh(Number(e.target.value))}
+              onPointerDown={() => setSliding(true)} onPointerUp={() => setSliding(false)} onPointerCancel={() => setSliding(false)} onBlur={() => setSliding(false)} disabled={done} aria-label="Speed limit in km/h" aria-valuetext={mode === 'road' ? 'Road speed' : `${kmh} km/h`} className="grow" />
             <Button size="sm" icon={Plus} onClick={() => step(5)} disabled={(mode === 'fixed' && kmh >= SPEED_MAX) || done} aria-label="5 km/h faster" />
           </div>
         )}
@@ -172,8 +175,12 @@ export function SpeedLimitModal({ v, open, onClose }) {
           <button type="button" className="road" aria-pressed={mode === 'road'} onClick={() => setMode('road')} disabled={done} style={{ '--c': 'var(--n-600, #4b5563)' }}><Path size={15} weight="bold" />Road speed</button>
           {PRESETS.map((p) => <button key={p} type="button" aria-pressed={mode === 'fixed' && kmh === p} onClick={() => pickKmh(p)} disabled={done} style={{ '--c': hue(p) }}>{p}</button>)}
         </div>
-        {same && !done && <Callout tone="neutral">This is already the truck’s limit.</Callout>}
-        {!same && !done && slows && <Callout tone="warning" title={`The truck is at ${speed} km/h.`}>It will slow down gradually to {shown} km/h.</Callout>}
+        {/* one fixed slot, so the dialog never changes height while the slider moves */}
+        <div className="sl-msg" aria-live="polite">
+          {same ? <span>This is already the truck’s limit.</span>
+            : slows ? <span className="warn"><b>The truck is at {speed} km/h.</b> It will slow down gradually to {shown} km/h.</span>
+            : null}
+        </div>
         {!v.device.online && !done && <Callout tone="critical" title="Black box offline.">The change is saved and sent when the box reconnects. Until then, {current ? `${limitText(current)} stays` : 'the truck stays unlimited'}.</Callout>}
       </div>
     </Modal>

@@ -174,7 +174,7 @@ button.list-row.active { background: var(--brand-50); }
 .sl-dial svg { justify-self: center; color: var(--serious, #e8590c); }
 
 /* Speed limit dialog: dial, road strip, lock-in */
-.sl-stage { position: relative; display: grid; place-items: center; padding: 4px 0 0; min-height: 250px; }
+.sl-stage { position: relative; display: grid; place-items: center; padding: 4px 0 0; min-height: 272px; }
 .sl-controls.dim { opacity: .45; }
 .sl-controls.dim:hover, .sl-controls.dim:focus-within { opacity: 1; }
 .sl-gauge { width: 100%; max-width: 330px; display: block; touch-action: none; cursor: grab; user-select: none; }
@@ -192,7 +192,7 @@ button.list-row.active { background: var(--brand-50); }
 .sl-hub { fill: var(--surface, #fff); stroke-width: 4; }
 .sl-knob { fill: #fff; stroke-width: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); transition: cx .45s cubic-bezier(.34,1.56,.64,1), cy .45s cubic-bezier(.34,1.56,.64,1); }
 .sl-gauge.dragging .sl-knob { transition: none; }
-.sl-readout { position: absolute; left: 0; right: 0; top: 45%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.sl-readout { position: absolute; left: 0; right: 0; top: 41%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .sl-readout .sl-numin, .sl-readout .sl-numerr { pointer-events: auto; }
 .sl-numin { border: 0; background: transparent; color: inherit; text-align: center; padding: 0 2px; border-radius: 8px; border-bottom: 2px dashed transparent; font-family: inherit; cursor: text; transition: border-color .15s, background .15s; }
 .sl-numin:hover:not(:disabled) { border-bottom-color: var(--n-300, #c9ced6); }
@@ -211,7 +211,9 @@ button.list-row.active { background: var(--brand-50); }
 .sl-lockknob { animation: sl-pop .35s cubic-bezier(.34,1.56,.64,1); transform-box: fill-box; transform-origin: center; }
 
 .sl-controls { display: flex; align-items: center; gap: 10px; }
-.sl-controls input[type="range"] { accent-color: var(--brand-500); }
+.sl-controls input[type="range"] { accent-color: var(--brand-500); cursor: pointer; }
+.sl-msg { min-height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12.5px; color: var(--text-3); }
+.sl-msg .warn { color: var(--warning-ink, #93370d); }
 .sl-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .sl-chips button.road { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; }
 .sl-chips button { min-width: 54px; height: 34px; border-radius: 17px; border: 2px solid var(--border-strong, #d0d5dd); background: var(--surface, #fff); font: inherit; font-weight: 700; cursor: pointer; transition: transform .15s, border-color .15s, background .15s; }
