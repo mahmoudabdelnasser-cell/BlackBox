@@ -1,0 +1,146 @@
+// Driver app copy. Plain words, short sentences. Arabic is Egyptian-friendly MSA.
+export const STR = {
+  en: {
+    appName: 'BlackBox Driver',
+    // login
+    loginTitle: 'Sign in', loginSub: 'Use the phone number and password your company sent you.',
+    phone: 'Phone number', password: 'Password', login: 'Sign in', forgot: 'Forgot password?', showPw: 'Show', hidePw: 'Hide',
+    wrongPw: 'Phone number or password is wrong. Try again.', signingIn: 'Signing in…',
+    forgotTitle: 'Reset password', forgotSub: 'Enter your phone number. We will send you a new password by SMS.', sendSms: 'Send new password',
+    smsSent: 'SMS sent', smsSentSub: 'Check your messages for a new password, then sign in.', backToLogin: 'Back to sign in',
+    // onboarding
+    completeProfile: 'Complete your profile', completeSub: 'We need a few details before you can drive.',
+    step: 'Step {n} of {t}', next: 'Next', back: 'Back', submit: 'Send for review',
+    s1: 'About you', s2: 'National ID', s3: 'Driving license', s4: 'Check and send',
+    fullName: 'Full name', nationalId: 'National ID number', nationalIdHint: '14 digits on the front of your ID',
+    idFront: 'Front of ID', idBack: 'Back of ID', takePhoto: 'Take photo', retake: 'Retake', uploaded: 'Photo added',
+    photoTip: 'Put the card on a flat surface. Make sure all text is clear.',
+    licenseNo: 'License number', licenseExpiry: 'Expiry date', licensePhoto: 'Photo of license',
+    reviewNote: 'Your company will check your ID and license. This usually takes less than one working day.',
+    required: 'Required', idInvalid: 'Enter the 14 digits', nameInvalid: 'Enter your full name',
+    // verification
+    pendingTitle: 'We are checking your documents', pendingSub: 'You can start trips after your company approves your ID and driving license.',
+    idCheck: 'National ID', licCheck: 'Driving license', st_pending: 'Checking', st_verified: 'Approved', st_valid: 'Approved', st_rejected: 'Not accepted', st_incomplete: 'Missing', st_expired: 'Expired',
+    refresh: 'Check again', rejectedTitle: 'Please send new documents', rejectedSub: 'Your company could not accept one of your documents.',
+    reason: 'Reason', fixNow: 'Upload again', expiredTitle: 'Your driving license has expired', expiredSub: 'Upload your renewed license to start driving again.',
+    // home
+    hello: 'Hello, {name}', ready: 'Ready to drive', startTrip: 'Start trip', startHint: 'Scan the QR code inside your truck',
+    recentTrips: 'Recent trips', seeAll: 'See all', notifications: 'Notifications', noTrips: 'No trips yet', noTripsSub: 'Your trips will show here.',
+    // scanner
+    scanTitle: 'Scan truck QR code', scanSub: 'Scan the QR code inside your truck to identify the vehicle.', light: 'Light', lightOn: 'Light on',
+    scanning: 'Looking for a QR code…', found: 'QR code found', demoPick: 'Prototype: choose what the camera sees', unreadable: 'Damaged sticker', foreign: 'Other QR code',
+    scanErrTitle: 'We could not read the QR code', scanErrSub: 'Clean the sticker, turn on the light, and hold the phone 20 cm away.', tryAgain: 'Try again', getHelp: 'Get help',
+    // validation
+    checking: 'Checking the truck…', vQr: 'QR code is genuine', vReg: 'Truck is registered', vFree: 'Truck is free', vBox: 'Black box is connected', vNear: 'You are near the truck', vYou: 'Your account can drive',
+    // confirm
+    isThisYours: 'Is this your truck?', confirmStart: 'Confirm & start trip', scanAgain: 'Scan again', plate: 'Plate', model: 'Model', type: 'Type', blackBox: 'Black box', connected: 'Connected', availability: 'Availability', available: 'Available',
+    // errors
+    unavailTitle: 'This truck is already on a trip', unavailSub: 'Another driver is using {plate}. Check the plate number, or call your supervisor.',
+    deactTitle: 'This QR code is not active', deactSub: 'This truck cannot be used now. Call your supervisor.',
+    invalidTitle: 'This is not a BlackBox truck code', invalidSub: 'Scan the QR code sticker inside the truck cab, near the steering wheel.',
+    offlineTitle: 'The truck’s black box is offline', offlineSub: 'The device in {plate} is not sending data. Turn on the engine and wait 2 minutes, then try again.',
+    farTitle: 'You are too far from the truck', farSub: 'Your phone is {km} km away from {plate}. Get in the truck and scan again.',
+    gpsTitle: 'Turn on your location', gpsSub: 'We need your phone location to confirm you are in the truck.', openSettings: 'Open settings',
+    busyTitle: 'You already have a trip running', busySub: 'End your current trip before you start a new one.', goToTrip: 'Go to my trip',
+    startFailTitle: 'We could not start your trip', startFailSub: 'Something went wrong on our side. Your trip has not started. Try again.',
+    callSupervisor: 'Call supervisor',
+    maintTitle: 'This truck is not available', maintSub: '{plate} is marked as in maintenance or out of service. Choose another truck or call your supervisor.',
+    phoneNear: 'Phone is {m} m from the truck', simNote: 'Prototype — any password with 6 or more characters works.',
+    // trip
+    started: 'Your trip has started successfully', startedSub: 'Drive safely. Tap “End trip” when you arrive.', goTrip: 'Go to my trip',
+    tripActive: 'Trip in progress', since: 'Started at {t}', duration: 'Time', distance: 'Distance', location: 'Location', endTrip: 'End trip',
+    report: 'Report a problem', support: 'Call support', stillRunning: 'Your trip is still running.', offlineBanner: 'No internet. Your trip is still being recorded and will sync later.',
+    endQ: 'Are you sure you want to end this trip?', endQSub: 'Only end the trip when you have arrived and parked.', continueTrip: 'Continue trip', endConfirm: 'End trip',
+    movingTitle: 'Stop the truck first', movingSub: 'You can end the trip when the truck is parked. This keeps your trip record correct.', ok: 'OK',
+    ending: 'Ending trip…', endFailTitle: 'Your trip was not ended', endFailSub: 'We could not reach the server. Your trip is still running. Try again.',
+    completed: 'Trip completed', completedSub: 'Thank you. Your trip is saved.', viewSummary: 'View trip summary', backHome: 'Back to home',
+    summary: 'Trip summary', ref: 'Trip reference', vehicle: 'Vehicle', from: 'Start', to: 'End', startTime: 'Start time', endTime: 'End time', totalDist: 'Total distance', totalTime: 'Total time',
+    alertsOnTrip: 'Alerts on this trip', noAlerts: 'No alerts. Well done!',
+    // report
+    reportTitle: 'What happened?', rBreakdown: 'Truck broke down', rAccident: 'Accident', rSecurity: 'I am in danger', rHealth: 'I feel unwell', rOther: 'Something else',
+    reportSent: 'Your report was sent', reportSentSub: 'Your company was told. Someone will call you soon.', addNote: 'Add a note (optional)', send: 'Send report', cancel: 'Cancel',
+    // tabs
+    tHome: 'Home', tTrips: 'My trips', tNotif: 'Alerts', tProfile: 'Profile',
+    myTrips: 'My trips', tripDetails: 'Trip details', completedL: 'Completed', interruptedL: 'Stopped by office', cancelledL: 'Cancelled', activeL: 'In progress',
+    noNotif: 'No notifications', profile: 'My profile', language: 'Language', logout: 'Sign out', logoutQ: 'Sign out of the app?', logoutSub: 'You will need your password to sign in again.',
+    help: 'Help & support', callNow: 'Call support', callSub: 'Available 24 hours', faq: 'Common questions',
+    q1: 'The QR code does not scan', a1: 'Wipe the sticker, turn on the light, and hold your phone about 20 cm away.',
+    q2: 'The app says I am too far', a2: 'Make sure you are inside the truck and your phone location is on.',
+    q3: 'I closed the app by mistake', a3: 'Your trip keeps running. Open the app again to see it.',
+    noNet: 'No internet connection', noNetSub: 'Check mobile data or Wi-Fi, then try again.', retry: 'Try again',
+    expired: 'Please sign in again', expiredSub: 'Your session has ended for security.', suspended: 'Your account is paused', suspendedSub: 'You cannot start trips right now. Call your supervisor for help.',
+    verifiedL: 'Verified', km: 'km', min: 'min', h: 'h', notSet: 'Not set', today: 'Today', yesterday: 'Yesterday',
+  },
+  ar: {
+    appName: 'بلاك بوكس للسائق',
+    loginTitle: 'تسجيل الدخول', loginSub: 'استخدم رقم الهاتف وكلمة المرور اللي بعتتهم لك الشركة.',
+    phone: 'رقم الهاتف', password: 'كلمة المرور', login: 'دخول', forgot: 'نسيت كلمة المرور؟', showPw: 'إظهار', hidePw: 'إخفاء',
+    wrongPw: 'رقم الهاتف أو كلمة المرور غير صحيحة. حاول مرة أخرى.', signingIn: 'جارٍ الدخول…',
+    forgotTitle: 'استعادة كلمة المرور', forgotSub: 'اكتب رقم هاتفك. سنرسل لك كلمة مرور جديدة في رسالة.', sendSms: 'أرسل كلمة مرور جديدة',
+    smsSent: 'تم إرسال الرسالة', smsSentSub: 'افتح الرسائل وخذ كلمة المرور الجديدة، ثم سجّل الدخول.', backToLogin: 'العودة لتسجيل الدخول',
+    completeProfile: 'أكمل بياناتك', completeSub: 'نحتاج بعض البيانات قبل أن تبدأ القيادة.',
+    step: 'الخطوة {n} من {t}', next: 'التالي', back: 'رجوع', submit: 'إرسال للمراجعة',
+    s1: 'بياناتك', s2: 'البطاقة الشخصية', s3: 'رخصة القيادة', s4: 'راجع وأرسل',
+    fullName: 'الاسم بالكامل', nationalId: 'الرقم القومي', nationalIdHint: '١٤ رقم على وجه البطاقة',
+    idFront: 'وجه البطاقة', idBack: 'ظهر البطاقة', takePhoto: 'التقط صورة', retake: 'إعادة التصوير', uploaded: 'تمت إضافة الصورة',
+    photoTip: 'ضع البطاقة على سطح مستوٍ وتأكد أن الكتابة واضحة.',
+    licenseNo: 'رقم الرخصة', licenseExpiry: 'تاريخ الانتهاء', licensePhoto: 'صورة الرخصة',
+    reviewNote: 'ستراجع الشركة بطاقتك ورخصتك. يستغرق ذلك عادةً أقل من يوم عمل.',
+    required: 'مطلوب', idInvalid: 'اكتب الأرقام الـ١٤', nameInvalid: 'اكتب اسمك بالكامل',
+    pendingTitle: 'نراجع مستنداتك الآن', pendingSub: 'تقدر تبدأ الرحلات بعد موافقة الشركة على البطاقة ورخصة القيادة.',
+    idCheck: 'البطاقة الشخصية', licCheck: 'رخصة القيادة', st_pending: 'قيد المراجعة', st_verified: 'مقبولة', st_valid: 'مقبولة', st_rejected: 'مرفوضة', st_incomplete: 'ناقصة', st_expired: 'منتهية',
+    refresh: 'تحقّق مرة أخرى', rejectedTitle: 'أرسل مستندات جديدة من فضلك', rejectedSub: 'لم تتمكن الشركة من قبول أحد مستنداتك.',
+    reason: 'السبب', fixNow: 'ارفع مرة أخرى', expiredTitle: 'رخصة القيادة منتهية', expiredSub: 'ارفع الرخصة بعد التجديد لتعود للقيادة.',
+    hello: 'أهلاً يا {name}', ready: 'جاهز للقيادة', startTrip: 'ابدأ الرحلة', startHint: 'امسح رمز QR الموجود داخل الشاحنة',
+    recentTrips: 'آخر الرحلات', seeAll: 'عرض الكل', notifications: 'الإشعارات', noTrips: 'لا توجد رحلات بعد', noTripsSub: 'ستظهر رحلاتك هنا.',
+    scanTitle: 'امسح رمز الشاحنة', scanSub: 'امسح رمز QR الموجود داخل شاحنتك لتحديد المركبة.', light: 'الكشاف', lightOn: 'الكشاف شغّال',
+    scanning: 'نبحث عن رمز QR…', found: 'تم العثور على الرمز', demoPick: 'نموذج تجريبي: اختر ما تراه الكاميرا', unreadable: 'ملصق تالف', foreign: 'رمز آخر',
+    scanErrTitle: 'لم نتمكن من قراءة الرمز', scanErrSub: 'امسح الملصق، شغّل الكشاف، وأمسك الهاتف على بُعد ٢٠ سم.', tryAgain: 'حاول مرة أخرى', getHelp: 'اطلب المساعدة',
+    checking: 'نتحقق من الشاحنة…', vQr: 'الرمز أصلي', vReg: 'الشاحنة مسجّلة', vFree: 'الشاحنة متاحة', vBox: 'الصندوق الأسود متصل', vNear: 'أنت بجوار الشاحنة', vYou: 'حسابك مسموح له بالقيادة',
+    isThisYours: 'هل هذه شاحنتك؟', confirmStart: 'تأكيد وبدء الرحلة', scanAgain: 'امسح مرة أخرى', plate: 'اللوحة', model: 'الموديل', type: 'النوع', blackBox: 'الصندوق الأسود', connected: 'متصل', availability: 'الحالة', available: 'متاحة',
+    unavailTitle: 'هذه الشاحنة في رحلة الآن', unavailSub: 'سائق آخر يستخدم {plate}. تأكد من رقم اللوحة أو اتصل بالمشرف.',
+    deactTitle: 'هذا الرمز غير مفعّل', deactSub: 'لا يمكن استخدام هذه الشاحنة الآن. اتصل بالمشرف.',
+    invalidTitle: 'هذا ليس رمز شاحنة بلاك بوكس', invalidSub: 'امسح ملصق QR الموجود داخل كابينة الشاحنة بجوار عجلة القيادة.',
+    offlineTitle: 'الصندوق الأسود في الشاحنة غير متصل', offlineSub: 'الجهاز في {plate} لا يرسل بيانات. شغّل المحرك وانتظر دقيقتين ثم حاول مرة أخرى.',
+    farTitle: 'أنت بعيد عن الشاحنة', farSub: 'هاتفك على بُعد {km} كم من {plate}. اركب الشاحنة وامسح مرة أخرى.',
+    gpsTitle: 'شغّل الموقع', gpsSub: 'نحتاج موقع هاتفك للتأكد أنك داخل الشاحنة.', openSettings: 'افتح الإعدادات',
+    busyTitle: 'لديك رحلة جارية بالفعل', busySub: 'أنهِ رحلتك الحالية قبل أن تبدأ رحلة جديدة.', goToTrip: 'اذهب لرحلتي',
+    startFailTitle: 'لم نتمكن من بدء رحلتك', startFailSub: 'حدثت مشكلة عندنا. رحلتك لم تبدأ. حاول مرة أخرى.',
+    callSupervisor: 'اتصل بالمشرف',
+    maintTitle: 'هذه الشاحنة غير متاحة', maintSub: 'الشاحنة {plate} في الصيانة أو خارج الخدمة. اختر شاحنة أخرى أو اتصل بالمشرف.',
+    phoneNear: 'الهاتف على بُعد {m} متر من الشاحنة', simNote: 'نموذج تجريبي — أي كلمة مرور من ٦ أحرف أو أكثر تعمل.',
+    started: 'بدأت رحلتك بنجاح', startedSub: 'قُد بأمان. اضغط "إنهاء الرحلة" عند الوصول.', goTrip: 'اذهب لرحلتي',
+    tripActive: 'الرحلة جارية', since: 'بدأت الساعة {t}', duration: 'المدة', distance: 'المسافة', location: 'الموقع', endTrip: 'إنهاء الرحلة',
+    report: 'الإبلاغ عن مشكلة', support: 'اتصل بالدعم', stillRunning: 'رحلتك ما زالت جارية.', offlineBanner: 'لا يوجد إنترنت. رحلتك ما زالت تُسجَّل وستُرسل لاحقاً.',
+    endQ: 'هل أنت متأكد أنك تريد إنهاء الرحلة؟', endQSub: 'أنهِ الرحلة فقط بعد الوصول والركن.', continueTrip: 'استمر في الرحلة', endConfirm: 'إنهاء الرحلة',
+    movingTitle: 'أوقف الشاحنة أولاً', movingSub: 'تقدر تنهي الرحلة بعد ركن الشاحنة. هذا يحافظ على صحة سجل رحلتك.', ok: 'حسناً',
+    ending: 'جارٍ إنهاء الرحلة…', endFailTitle: 'لم يتم إنهاء رحلتك', endFailSub: 'لم نتمكن من الاتصال بالخادم. رحلتك ما زالت جارية. حاول مرة أخرى.',
+    completed: 'انتهت الرحلة', completedSub: 'شكراً لك. تم حفظ رحلتك.', viewSummary: 'عرض ملخص الرحلة', backHome: 'العودة للرئيسية',
+    summary: 'ملخص الرحلة', ref: 'رقم الرحلة', vehicle: 'الشاحنة', from: 'البداية', to: 'النهاية', startTime: 'وقت البداية', endTime: 'وقت النهاية', totalDist: 'المسافة الكلية', totalTime: 'المدة الكلية',
+    alertsOnTrip: 'تنبيهات الرحلة', noAlerts: 'لا توجد تنبيهات. أحسنت!',
+    reportTitle: 'ماذا حدث؟', rBreakdown: 'عطل في الشاحنة', rAccident: 'حادث', rSecurity: 'أنا في خطر', rHealth: 'أشعر بتعب', rOther: 'شيء آخر',
+    reportSent: 'تم إرسال البلاغ', reportSentSub: 'تم إبلاغ الشركة. سيتصل بك أحد قريباً.', addNote: 'أضف ملاحظة (اختياري)', send: 'إرسال البلاغ', cancel: 'إلغاء',
+    tHome: 'الرئيسية', tTrips: 'رحلاتي', tNotif: 'التنبيهات', tProfile: 'حسابي',
+    myTrips: 'رحلاتي', tripDetails: 'تفاصيل الرحلة', completedL: 'مكتملة', interruptedL: 'أنهاها المكتب', cancelledL: 'ملغاة', activeL: 'جارية',
+    noNotif: 'لا توجد إشعارات', profile: 'حسابي', language: 'اللغة', logout: 'تسجيل الخروج', logoutQ: 'تسجيل الخروج من التطبيق؟', logoutSub: 'ستحتاج كلمة المرور للدخول مرة أخرى.',
+    help: 'المساعدة والدعم', callNow: 'اتصل بالدعم', callSub: 'متاح ٢٤ ساعة', faq: 'أسئلة شائعة',
+    q1: 'الرمز لا يُقرأ', a1: 'امسح الملصق، شغّل الكشاف، وأمسك الهاتف على بُعد ٢٠ سم تقريباً.',
+    q2: 'التطبيق يقول إني بعيد', a2: 'تأكد أنك داخل الشاحنة وأن موقع الهاتف مفعّل.',
+    q3: 'قفلت التطبيق بالغلط', a3: 'رحلتك مستمرة. افتح التطبيق مرة أخرى لتراها.',
+    noNet: 'لا يوجد اتصال بالإنترنت', noNetSub: 'تأكد من بيانات الهاتف أو الواي فاي ثم حاول مرة أخرى.', retry: 'حاول مرة أخرى',
+    expired: 'سجّل الدخول مرة أخرى', expiredSub: 'انتهت جلستك حفاظاً على الأمان.', suspended: 'حسابك موقوف مؤقتاً', suspendedSub: 'لا يمكنك بدء رحلات الآن. اتصل بالمشرف للمساعدة.',
+    verifiedL: 'موثّق', km: 'كم', min: 'د', h: 'س', notSet: 'غير محدد', today: 'اليوم', yesterday: 'أمس',
+  },
+}
+
+export function makeT(lang) {
+  const d = STR[lang]
+  return (k, vars) => {
+    let s = d[k] ?? STR.en[k] ?? k
+    if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace(`{${a}}`, b)
+    return s
+  }
+}
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+export const localNum = (lang, s) => (lang === 'ar' ? String(s).replace(/\d/g, (d) => AR_DIGITS[d]) : String(s))
