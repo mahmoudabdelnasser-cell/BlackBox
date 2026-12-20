@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import {
   SquaresFour, MapTrifold, Truck, Cpu, IdentificationCard, Path, Waveform, Gauge, BellRinging, ChartBar, GearSix,
-  MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut, UsersThree, ClipboardText, Faders, Wrench, ShieldStar,
+  Speedometer, MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut, UsersThree, ClipboardText, Faders, Wrench, ShieldStar,
 } from '@phosphor-icons/react'
 import { useFleet } from '../data/store.jsx'
 import { Avatar, Dot } from '../ds/index.jsx'
@@ -21,6 +21,7 @@ export const NAV = {
     ] },
     { group: 'Safety', items: [
       { to: '/admin/audio', label: 'Audio Recordings', icon: Waveform },
+      { to: '/admin/speed-limits', label: 'Speed Limits', icon: Speedometer },
       { to: '/admin/behavior', label: 'Driving Behavior', icon: Gauge },
     ] },
     { group: 'Operations', items: [

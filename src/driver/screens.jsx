@@ -8,7 +8,7 @@ import FleetMap from '../ds/FleetMap.jsx'
 import { QrArt } from '../ds/QrArt.jsx'
 import { CITIES, along } from '../data/geo.js'
 import { ROUTES } from '../data/seed.js'
-import { tripProgress, useNow } from '../data/store.jsx'
+import { tripProgress, useNow, effectiveLimit } from '../data/store.jsx'
 import { localNum } from './i18n.js'
 
 // ---------- primitives ----------
@@ -422,6 +422,12 @@ export function Active(c) {
           <div className="plate">{v.plate}</div>
           <div style={{ opacity: 0.9, fontSize: 16 }}>{v.make} {v.model} · {c.t('since', { t: fmtClock(t.start, c.lang) })}</div>
         </div>
+        {effectiveLimit(v) && (
+          <div className="dlimit" role="status">
+            <span className="sign ltr">{localNum(c.lang, effectiveLimit(v))}</span>
+            <div><b>{c.t('speedLimitT')}: {localNum(c.lang, effectiveLimit(v))} {c.t('kmh')}</b><span>{c.t('speedLimitSub')}</span></div>
+          </div>
+        )}
         <div className="stat3">
           <div><div className="l">{c.t('duration')}</div><div className="v">{dur(now - t.start, c)}</div></div>
           <div><div className="l">{c.t('distance')}</div><div className="v">{localNum(c.lang, Math.round(route.km * p))} <span style={{ fontSize: 14 }}>{c.t('km')}</span></div></div>

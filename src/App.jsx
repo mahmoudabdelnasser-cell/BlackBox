@@ -13,6 +13,7 @@ import Trips from './admin/pages/Trips.jsx'
 import TripProfile from './admin/pages/TripProfile.jsx'
 import Audio from './admin/pages/Audio.jsx'
 import Behavior from './admin/pages/Behavior.jsx'
+import SpeedLimits from './admin/pages/SpeedLimits.jsx'
 import Alerts from './admin/pages/Alerts.jsx'
 import Reports from './admin/pages/Reports.jsx'
 import Settings from './admin/pages/Settings.jsx'
@@ -68,6 +69,7 @@ export default function App() {
           <Route path="trips" element={<Trips />} />
           <Route path="trips/:id" element={<TripProfile />} />
           <Route path="audio" element={<Audio />} />
+          <Route path="speed-limits" element={<SpeedLimits />} />
           <Route path="behavior" element={<Behavior />} />
           <Route path="alerts" element={<Alerts />} />
           <Route path="reports" element={<Reports />} />

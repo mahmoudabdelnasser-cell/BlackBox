@@ -4,7 +4,7 @@ import {
   Truck, Play, Pause, DownloadSimple, Lock, Gauge, Warning, Lightning, MapPin, WifiSlash, PlugsConnected, HandPalm, Siren,
   Engine, BatteryLow, ArrowsClockwise, Timer, SteeringWheel, X, Path, User, Broadcast, SpeakerHigh, SpeakerSlash, Stop, Headphones, CircleNotch,
 } from '@phosphor-icons/react'
-import { useFleet, vehicleLive, useNow } from '../data/store.jsx'
+import { useFleet, vehicleLive, useNow, effectiveLimit } from '../data/store.jsx'
 import { ADMINS } from '../data/seed.js'
 import { Avatar, Badge, Button, KV, Modal, Field, Select, Status, Dot, Cond } from '../ds/index.jsx'
 import { startCabinAudio, stopCabinAudio } from './cabinAudio.js'
@@ -94,6 +94,7 @@ export function VehicleQuick({ v, onClose }) {
         <div className="row wrap"><Badge tone={m.tone}>{m.label}</Badge><Status map={VEHICLE_STATUS} value={v.status} />{!v.device?.online && <Badge tone="critical">Device offline</Badge>}</div>
         <KV compact items={[
           ['Speed', v.live.speed != null ? `${v.live.speed} km/h` : 'Unknown'],
+          effectiveLimit(v) && ['Speed limit', `${effectiveLimit(v)} km/h`],
           ['Driver', d ? d.name : 'No active driver'],
           ['Trip', t ? <TripLink id={t.id} /> : 'Not on a trip'],
           t && ['Trip time', <LiveDuration start={t.start} />],
@@ -170,7 +171,7 @@ export function CapList({ v, d = v?.device }) {
   const items = [
     ['GPS tracking', true], ['Audio', d.audio === 'continuous' ? 'Continuous + event' : d.audio === 'event' ? 'Event-triggered only' : false],
     ['Remote audio request', d.remoteAudio], ['Engine data (CAN bus)', d.canbus], ['Fuel level', d.fuel], ['Engine temperature', d.temp],
-    ['Collision detection', d.collision], ['Backup battery', d.backupBattery],
+    ['Collision detection', d.collision], ['Speed limiting', d.speedLimiter], ['Backup battery', d.backupBattery],
   ]
   return (
     <div className="col" style={{ gap: 8 }}>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import {
   Truck, Info, MapTrifold, Path, Waveform, Gauge, Wrench, Cpu, QrCode, Play, Pause, PencilSimple, CaretLeft, Engine, BatteryFull,
-  Drop, Thermometer, Clock, WarningOctagon, ShieldWarning, Plugs, DownloadSimple, ArrowClockwise, ArrowsLeftRight, SignOut,
+  Speedometer, Drop, Thermometer, Clock, WarningOctagon, ShieldWarning, Plugs, DownloadSimple, ArrowClockwise, ArrowsLeftRight, SignOut,
 } from '@phosphor-icons/react'
 import { useFleet, vehicleLive, useNow } from '../../data/store.jsx'
 import { ROUTES } from '../../data/seed.js'
@@ -16,10 +16,12 @@ import {
 import { useLookups, DriverCell, TripLink, AudioPlayer, DeviceSignal, CapList, AdminName, LiveDuration, LiveListen } from '../shared.jsx'
 import { QrArt } from '../../ds/QrArt.jsx'
 import { Connection } from '../devices.jsx'
+import { SpeedLimitCard, SpeedLimitBadge, SpeedLog } from '../speedLimit.jsx'
+import { effectiveLimit } from '../../data/store.jsx'
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: Info }, { id: 'live', label: 'Live tracking', icon: MapTrifold }, { id: 'trips', label: 'Trips', icon: Path },
-  { id: 'audio', label: 'Audio', icon: Waveform }, { id: 'behavior', label: 'Driving behavior', icon: Gauge },
+  { id: 'audio', label: 'Audio', icon: Waveform }, { id: 'speed', label: 'Speed limit', icon: Speedometer }, { id: 'behavior', label: 'Driving behavior', icon: Gauge },
   { id: 'diagnostics', label: 'Diagnostics', icon: Wrench }, { id: 'device', label: 'Black box', icon: Cpu },
 ]
 
@@ -52,6 +54,7 @@ export default function VehicleProfile() {
         <div className="profile-stats">
           <div><span className="ps-l">Current driver</span><span className="ps-v">{v.driverId ? <Link to={`/admin/drivers/${v.driverId}`}>{db.drivers.find((d) => d.id === v.driverId).name}</Link> : 'None'}</span></div>
           <div><span className="ps-l">Black box</span><span className="ps-v"><DeviceSignal v={v} /></span></div>
+          <div><span className="ps-l">Speed limit</span><span className="ps-v"><button className="linkish" onClick={() => setSp({ tab: 'speed' })}><SpeedLimitBadge v={v} /></button></span></div>
           <div><span className="ps-l">Odometer</span><span className="ps-v tnum">{num(v.odometer)} km</span></div>
           <div><span className="ps-l">Trips (30 days)</span><span className="ps-v tnum">{trips.length}</span></div>
           <div><span className="ps-l">Safety score</span><span className="ps-v"><Badge tone={scoreTone(v.safetyScore)}>{v.safetyScore ?? '—'}</Badge></span></div>
@@ -65,6 +68,7 @@ export default function VehicleProfile() {
       {tab === 'live' && <LiveTab v={v} trips={trips} />}
       {tab === 'trips' && <TripsTab trips={trips} recs={recs} />}
       {tab === 'audio' && <AudioTab v={v} recs={recs} />}
+      {tab === 'speed' && <SpeedTab v={v} />}
       {tab === 'behavior' && <BehaviorTab v={v} trips={trips} />}
       {tab === 'diagnostics' && <DiagnosticsTab v={v} />}
       {tab === 'device' && <DeviceTab v={v} />}
@@ -94,6 +98,7 @@ function Overview({ v, trips }) {
         </Card>
       </div>
       <div className="col" style={{ gap: 16 }}>
+        <SpeedLimitCard v={v} />
         <Card pad={false}><FleetMap vehicles={[v]} selectedId={v.id} height={220} legend={false} compact fit={v.live.at ? [v.live.at] : undefined} routes={v.live.trip ? [{ path: v.live.route.path, travelled: v.live.travelled }] : []} /></Card>
         <Card title="Black box" icon={Cpu} actions={v.device && <Link to="?tab=device">Details</Link>}>
           {v.device ? <KV compact items={[['Serial', <span className="mono">{v.device.serial}</span>], ['Model', v.device?.label], ['Connection', <DeviceSignal v={v} />], ['Firmware', v.device.firmware], ['Power', v.device.power === 'main' ? 'Vehicle power' : v.device.power === 'backup' ? <Badge tone="warning">Backup battery</Badge> : 'Unknown']]} />
@@ -153,7 +158,7 @@ function LiveTab({ v, trips }) {
       <div className="col" style={{ gap: 16 }}>
         {mode === 'live' ? (
           <Card title="Movement" icon={Gauge}>
-            <KV items={[['Status', <Badge tone={MOTION[v.live.motion].tone}>{MOTION[v.live.motion].label}</Badge>], ['Speed', v.live.speed != null ? `${v.live.speed} km/h` : 'Unknown'],
+            <KV items={[['Status', <Badge tone={MOTION[v.live.motion].tone}>{MOTION[v.live.motion].label}</Badge>], ['Speed', v.live.speed != null ? `${v.live.speed} km/h` : 'Unknown'], ['Speed limit', <SpeedLimitBadge v={v} />],
               ['Heading', v.live.motion === 'moving' ? `${Math.round((v.live.heading + 450) % 360)}°` : '—'], ['GPS fix', v.device?.gpsFix ? 'Yes · 9 satellites' : 'No fix'],
               ['Last known location', v.parkedAt?.label || `${v.live.at[1].toFixed(4)}, ${v.live.at[0].toFixed(4)}`], ['Last update', ago(v.device?.lastComm)]]} />
             {!v.device?.online && <div style={{ marginTop: 12 }}><Callout tone="critical" title="Device offline.">Showing the last known location from {ago(v.device?.lastComm)}.</Callout></div>}
@@ -253,6 +258,25 @@ function AudioTab({ v, recs }) {
           </Card>
         </div>
       </div>
+    </div>
+  )
+}
+
+function SpeedTab({ v }) {
+  const lim = effectiveLimit(v)
+  const moving = v.live.motion === 'moving'
+  return (
+    <div className="g-side">
+      <div className="col" style={{ gap: 16 }}>
+        <SpeedLimitCard v={v} />
+        {moving && (
+          <Card title="Right now" icon={Gauge}>
+            <KV items={[['Current speed', `${v.live.speed} km/h`], ['Held to', lim ? `${lim} km/h` : 'No limit'], ['Driver', v.driverId ? 'Notified in the app when the limit changes' : '—']]} />
+          </Card>
+        )}
+        <Callout tone="info" title="How speed limiting works.">The black box sends the limit to the engine control unit. The truck slows down gradually and cannot go faster than the limit. It never brakes by itself, so it is safe to change the limit while the truck is moving. Overspeeding alerts keep working.</Callout>
+      </div>
+      <SpeedLog v={v} />
     </div>
   )
 }

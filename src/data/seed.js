@@ -36,9 +36,9 @@ for (const r of Object.values(ROUTES)) r.km = pathKm(r.path)
 
 // Hardware capability profiles. Nothing is assumed to be supported everywhere.
 export const DEVICE_MODELS = {
-  'BX-700': { label: 'BX-700 Pro', audio: 'continuous', remoteAudio: true, canbus: true, fuel: true, temp: true, collision: true, backupBattery: true },
-  'BX-500': { label: 'BX-500', audio: 'event', remoteAudio: false, canbus: true, fuel: false, temp: true, collision: true, backupBattery: true },
-  'BX-300': { label: 'BX-300 Lite', audio: 'event', remoteAudio: false, canbus: false, fuel: false, temp: false, collision: false, backupBattery: false },
+  'BX-700': { label: 'BX-700 Pro', audio: 'continuous', remoteAudio: true, canbus: true, fuel: true, temp: true, collision: true, backupBattery: true, speedLimiter: true },
+  'BX-500': { label: 'BX-500', audio: 'event', remoteAudio: false, canbus: true, fuel: false, temp: true, collision: true, backupBattery: true, speedLimiter: true },
+  'BX-300': { label: 'BX-300 Lite', audio: 'event', remoteAudio: false, canbus: false, fuel: false, temp: false, collision: false, backupBattery: false, speedLimiter: false },
 }
 
 export function defaultConfig(model) {
@@ -190,6 +190,8 @@ export function buildSeed(now = Date.now()) {
       } : null,
       driverId: null,
       tripId: null,
+      speedLimit: null,
+      speedLog: [],
     })
     devices.push({
       id: serial, serial, model: devModel, ...caps,
@@ -214,6 +216,16 @@ export function buildSeed(now = Date.now()) {
     const dv = devices[devices.length - 1]
     dv.history.push({ at: dv.installedAt, action: 'installed', vehicleId: id, by: 'ADM-03', note: `Installed by ${dv.installedBy}` })
   })
+
+  // Speed limits forced by operators. The box enforces a limit through the engine (CAN bus), so BX-300 trucks cannot have one.
+  const limits = [['V-101', 80, 'ADM-01', 3 * DAY, 'Heavy load on the desert road'], ['V-105', 70, 'ADM-02', 26 * HOUR, 'Refrigerated cargo – client speed policy'], ['V-110', 60, 'ADM-03', 6 * DAY, 'Engine fault – limit until serviced'], ['V-113', 90, 'ADM-01', 12 * DAY, 'Company default for new drivers']]
+  limits.forEach(([vid, kmh, by, ageMs, reason]) => {
+    const v = vehicles.find((x) => x.id === vid)
+    v.speedLimit = { kmh, status: 'applied', by, at: now - ageMs, appliedAt: now - ageMs + 4000, reason, prev: null }
+    v.speedLog = [{ at: now - ageMs + 4000, kmh, by: null, event: 'applied' }, { at: now - ageMs, kmh, by, reason, event: 'sent' }]
+  })
+  // V-110 was first held at 70, then tightened to 60 after the engine fault.
+  vehicles.find((x) => x.id === 'V-110').speedLog.push({ at: now - 20 * DAY + 3000, kmh: 70, by: null, event: 'applied' }, { at: now - 20 * DAY, kmh: 70, by: 'ADM-03', reason: 'Tanker safety policy', event: 'sent' })
 
   // A box that moved trucks, a pending config change, spare stock and a returned unit.
   devices.find((d) => d.vehicleId === 'V-108').history.unshift({ at: now - 420 * DAY, action: 'installed', vehicleId: 'V-114', by: 'ADM-03', note: 'First installation' }, { at: now - 300 * DAY, action: 'removed', vehicleId: 'V-114', by: 'ADM-03', note: 'Moved to HMT 8820 after its unit failed' })

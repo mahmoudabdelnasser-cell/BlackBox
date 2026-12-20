@@ -171,3 +171,9 @@
   .screen { border-radius: 0; }
   .dcaption { display: none; }
 }
+
+/* Speed limit forced by the operator */
+.dlimit { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--border, #e5e7eb); }
+.dlimit .sign { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 6px solid #d92d20; display: grid; place-items: center; font-size: 19px; font-weight: 800; color: #111; background: #fff; }
+.dlimit b { display: block; font-size: 16px; }
+.dlimit span:not(.sign) { display: block; font-size: 13.5px; color: var(--text-3, #6b7280); margin-top: 2px; }

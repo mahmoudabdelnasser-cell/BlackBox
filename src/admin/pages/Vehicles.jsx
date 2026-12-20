@@ -6,6 +6,8 @@ import { PageHeader, Card, DataTable, Search, Select, Button, Badge, Status, Mod
 import { VEHICLE_STATUS, MOTION, ago } from '../../data/format.js'
 import { useLiveVehicles, useLookups, VehicleCell, DriverCell } from '../shared.jsx'
 import { CITIES } from '../../data/geo.js'
+import { SpeedLimitBadge } from '../speedLimit.jsx'
+import { effectiveLimit } from '../../data/store.jsx'
 import { ROUTES } from '../../data/seed.js'
 
 const TYPES = ['Tractor unit', 'Tanker', 'Flatbed', 'Refrigerated', 'Box truck', 'Tipper']
@@ -35,6 +37,7 @@ export default function Vehicles() {
     { key: 'box', header: 'Black box', sort: (v) => v.device?.serial, render: (v) => v.device ? <div className="cell-stack"><span className="cell-main mono">{v.device.serial}</span><span className="cell-sub">{v.device.label}</span></div> : <Badge tone="warning">No black box</Badge> },
     { key: 'driver', header: 'Current driver', sort: (v) => D[v.driverId]?.name, render: (v) => v.driverId ? <DriverCell d={D[v.driverId]} sub="On trip" /> : <span className="subtle">—</span> },
     { key: 'loc', header: 'Current location', render: (v) => v.tripId ? <div className="cell-stack"><span>{v.live.motion === 'idle' ? 'Idle on route' : `${v.live.speed} km/h`}</span><span className="cell-sub">{Math.round(v.live.progress * 100)}% to {CITIES[ROUTES[v.live.trip.routeKey].to].name}</span></div> : <span className="cell-sub" style={{ whiteSpace: 'normal', maxWidth: 200, display: 'inline-block' }}>{v.parkedAt?.label}</span> },
+    { key: 'limit', header: 'Speed limit', sort: (v) => effectiveLimit(v) ?? 999, render: (v) => v.device ? <SpeedLimitBadge v={v} none={<span className="subtle">—</span>} /> : <span className="subtle">—</span> },
     { key: 'status', header: 'Vehicle status', sort: (v) => v.status, render: (v) => <Status map={VEHICLE_STATUS} value={v.status} /> },
     { key: 'device', header: 'Device', sort: (v) => v.device?.online, render: (v) => !v.device ? <span className="subtle">—</span> : v.device.online ? <Badge tone="good">Online</Badge> : <Badge tone="critical">Offline</Badge> },
     { key: 'last', header: 'Last activity', sort: (v) => -v.device?.lastComm, render: (v) => <span className="tnum muted">{ago(v.device?.lastComm)}</span> },

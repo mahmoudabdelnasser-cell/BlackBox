@@ -94,6 +94,7 @@ export const EVENT_LABEL = {
   idle: 'Excessive idling',
 }
 export const AUDIT_LABEL = {
+  speed_limit_set: 'Set speed limit', speed_limit_removed: 'Removed speed limit', speed_limit_cancelled: 'Cancelled speed limit change',
   played: 'Played recording', downloaded: 'Downloaded recording', requested: 'Requested recording from device',
   override_end_trip: 'Ended trip (admin override)', verified_identity: 'Verified identity', rejected_identity: 'Rejected identity',
   valid_license: 'Approved driving license', rejected_license: 'Rejected driving license', expired_license: 'Marked license expired',

@@ -163,3 +163,11 @@ button.list-row.active { background: var(--brand-50); }
 .shell-super .sb-logo { background: #7c3aed; }
 .shell-super .sb-link.active { box-shadow: inset 3px 0 0 #a78bfa; }
 .role-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: #f3e8ff; color: #6b21a8; font-weight: 600; font-size: 12.5px; }
+
+/* Speed limit */
+.sl-dial { flex: none; width: 78px; height: 78px; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 5px solid var(--n-200, #e5e7eb); }
+.sl-dial[data-on="yes"] { border-color: var(--serious, #e8590c); }
+.sl-dial span { font-size: 24px; font-weight: 750; line-height: 1; }
+.sl-dial small { font-size: 10.5px; color: var(--text-3); margin-top: 3px; }
+.sl-meta { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2, #f6f7f9); font-size: 12.5px; }
+.linkish { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { buildSeed, ROUTES, ADMINS, SUPER_ADMIN, FLEET, DEVICE_MODELS, defaultConfig } from './seed.js'
 import { along, CITIES, slicePath } from './geo.js'
 
-const KEY = 'bbx-state-v6'
+const KEY = 'bbx-state-v7'
 const Ctx = createContext(null)
 
 function load() {
@@ -128,7 +128,7 @@ export function FleetProvider({ children }) {
       mutate((d) => {
         const n = d.vehicles.length + 101
         id = `V-${n}`
-        d.vehicles.push({ ...structuredClone(d.vehicles[6]), ...data, id, status: 'available', driverId: null, tripId: null, safetyScore: null, deviceId: null, diag: null, parkedAt: { city: 'cairo', label: 'Cairo depot – Katameya', at: CITIES.cairo.at } })
+        d.vehicles.push({ ...structuredClone(d.vehicles[6]), ...data, id, status: 'available', driverId: null, tripId: null, safetyScore: null, deviceId: null, diag: null, speedLimit: null, speedLog: [], parkedAt: { city: 'cairo', label: 'Cairo depot – Katameya', at: CITIES.cairo.at } })
         logAudit(d, me.id, 'added_vehicle', id, 'Vehicle', data.plate)
         if (deviceId) installBox(d, deviceId, id, 'Installed when the truck was added', me.id)
       })
@@ -186,6 +186,40 @@ export function FleetProvider({ children }) {
     reissueQr(deviceId) {
       mutate((d) => { const dev = d.devices.find((x) => x.id === deviceId); const old = dev.qr.code; dev.qr = { code: newQr(deviceId), status: 'active', issued: Date.now() }; dev.history.unshift({ at: Date.now(), action: 'qr_reissued', by: me.id, note: `Old code ${old} no longer works` }); logAudit(d, me.id, 'reissued_qr', deviceId, 'Black box QR', `Replaced ${old}`) })
     },
+    // Speed limiting: the box caps engine speed through the CAN bus. The truck slows gradually and never brakes by itself.
+    setSpeedLimit(vehicleId, kmh, reason) {
+      const at = Date.now()
+      mutate((d) => {
+        const v = d.vehicles.find((x) => x.id === vehicleId)
+        const prev = effectiveLimit(v)
+        v.speedLimit = { kmh, status: 'pending', by: me.id, at, appliedAt: null, reason: reason || '', prev }
+        v.speedLog = [{ at, kmh, by: me.id, reason: reason || '', event: 'sent' }, ...(v.speedLog || [])]
+        logAudit(d, me.id, kmh ? 'speed_limit_set' : 'speed_limit_removed', vehicleId, 'Vehicle', `${v.plate}: ${kmh ? `${kmh} km/h` : 'no limit'}${reason ? ` – ${reason}` : ''}`)
+      })
+      // An online box confirms within seconds. An offline box keeps the old limit until it reconnects.
+      setTimeout(() => mutate((d) => {
+        const v = d.vehicles.find((x) => x.id === vehicleId)
+        const dev = d.devices.find((x) => x.id === v.deviceId)
+        if (!dev?.online || v.speedLimit?.status !== 'pending' || v.speedLimit.at !== at) return
+        v.speedLimit.status = 'applied'; v.speedLimit.appliedAt = Date.now()
+        v.speedLog.unshift({ at: Date.now(), kmh: v.speedLimit.kmh, by: null, event: 'applied' })
+        if (v.driverId) {
+          const k = v.speedLimit.kmh
+          const ar = k && k.toLocaleString('ar-EG')
+          d.notifications.unshift({ id: `N${Date.now()}`, driverId: v.driverId, kind: 'warning', title: k ? `Speed limit: ${k} km/h` : 'Speed limit removed', titleAr: k ? `حد السرعة: ${ar} كم/س` : 'تم إلغاء حد السرعة', body: k ? `Your company limited ${v.plate} to ${k} km/h. The truck will not go faster.` : `Your company removed the speed limit on ${v.plate}.`, bodyAr: k ? `حددت شركتك سرعة الشاحنة ${v.plate} بـ ${ar} كم/س. لن تتجاوز الشاحنة هذه السرعة.` : `ألغت شركتك حد السرعة على الشاحنة ${v.plate}.`, at: Date.now(), read: false })
+        }
+      }), 2500)
+    },
+    cancelSpeedLimit(vehicleId) {
+      mutate((d) => {
+        const v = d.vehicles.find((x) => x.id === vehicleId)
+        if (v.speedLimit?.status !== 'pending') return
+        const { prev, kmh } = v.speedLimit
+        v.speedLog.unshift({ at: Date.now(), kmh, by: me.id, event: 'cancelled' })
+        v.speedLimit = prev ? { kmh: prev, status: 'applied', by: null, at: Date.now(), appliedAt: Date.now(), reason: '', prev: null } : null
+        logAudit(d, me.id, 'speed_limit_cancelled', vehicleId, 'Vehicle', `${v.plate}: cancelled ${kmh ? `${kmh} km/h` : 'removal'} before the box applied it`)
+      })
+    },
     listenLive(vehicleId, reason) { mutate((d) => logAudit(d, me.id, 'listened_live', vehicleId, 'Live audio', reason)) },
     setVehicleStatus(vehicleId, status, reason) {
       mutate((d) => { const v = d.vehicles.find((x) => x.id === vehicleId); v.status = status; logAudit(d, me.id, 'vehicle_status', vehicleId, 'Vehicle', `${v.plate} set to ${status.replace(/_/g, ' ')}${reason ? ` – ${reason}` : ''}`) })
@@ -234,6 +268,14 @@ function installBox(d, deviceId, vehicleId, note, by = 'ADM-00') {
 }
 
 // ---------- Derived helpers ----------
+// The limit the truck is held to right now. While a change is pending, the previous limit still applies.
+export function effectiveLimit(v) {
+  const s = v?.speedLimit
+  if (!s) return null
+  return s.status === 'applied' ? s.kmh : s.prev
+}
+export const SPEED_MIN = 30
+export const SPEED_MAX = 120
 export function tripProgress(t, now) {
   if (t.status !== 'active') return t.status === 'completed' ? 1 : t.km && t.plannedKm ? t.km / t.plannedKm : 0
   return Math.min(0.97, Math.max(0.02, (now - t.start) / t.plannedMs))
@@ -256,7 +298,10 @@ export function vehicleLive(v, db, now) {
     const { at, heading } = along(route.path, p)
     const idle = v.id === 'V-106'
     const wobble = Math.sin(now / 9000 + v.id.charCodeAt(4)) * 9
-    const speed = idle ? 0 : Math.round(71 + wobble)
+    const lim = effectiveLimit(v)
+    const raw = Math.round(71 + wobble)
+    // a limited truck stays just under its limit
+    const speed = idle ? 0 : lim ? Math.min(raw, lim - 1 + Math.round(Math.sin(now / 5000))) : raw
     return { at, heading, motion: idle ? 'idle' : 'moving', speed, progress: p, trip: t, route, travelled: slicePath(route.path, p), km: Math.round(route.km * p) }
   }
   if (!v.device?.online) return { at: v.parkedAt?.at, heading: 0, motion: 'offline', speed: null }
