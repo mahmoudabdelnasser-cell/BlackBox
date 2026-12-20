@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { Speedometer, CircleNotch, X, ArrowClockwise, PencilSimple, Path, Plus, Minus, CheckCircle } from '@phosphor-icons/react'
+import { Speedometer, CircleNotch, X, ArrowClockwise, PencilSimple, Path, Plus, Minus, CheckCircle, Lock } from '@phosphor-icons/react'
 import { useFleet, limitSetting, limitText, effectiveLimit, SPEED_MIN, SPEED_MAX } from '../data/store.jsx'
 import { Badge, Button, Callout, Card, Empty, Modal, useToast } from '../ds/index.jsx'
 import { ago, fmtDateTime } from '../data/format.js'
 import { AdminName } from './shared.jsx'
+import { CITY_SPEED } from '../data/seed.js'
 
 const PRESETS = [60, 70, 80, 90]
 
@@ -64,7 +65,9 @@ function Dial({ kmh, onChange, now, road }) {
       {slow && <path d={arc(kmh, now)} className="sl-over" />}
       {ticks.map((t) => { const [x1, y1] = pt(ang(t), G.r - 14); const [x2, y2] = pt(ang(t), G.r - 22); const [tx, ty] = pt(ang(t), G.r - 34); return <g key={t}><line x1={x1} y1={y1} x2={x2} y2={y2} className="sl-tick" /><text x={tx} y={ty + 3.5} className="sl-tl">{t}</text></g> })}
       {now != null && (() => { const [x, y] = pt(ang(now), G.r + 11); return <g className="sl-now"><circle cx={x} cy={y} r="3.5" /><text x={x} y={y - 7}>now {now}</text></g> })()}
-      {!road && (() => { const [x, y] = pt(ang(kmh)); return <circle cx={x} cy={y} r="9" className="sl-knob" style={{ stroke: hue(kmh) }} /> })()}
+      {(() => { const [x, y] = pt(ang(kmh)); return road
+        ? <g className="sl-lockknob"><circle cx={x} cy={y} r="12" /><Lock x={x - 7} y={y - 7} size={14} weight="fill" color="#fff" /></g>
+        : <circle cx={x} cy={y} r="9" className="sl-knob" style={{ stroke: hue(kmh) }} /> })()}
     </svg>
   )
 }
@@ -83,7 +86,8 @@ export function SpeedLimitModal({ v, open, onClose }) {
   const moving = v.live?.motion === 'moving'
   const speed = moving ? v.live.speed : null
   const roadNow = v.live?.roadLimit
-  const shown = mode === 'road' ? roadNow ?? 80 : kmh
+  const roadShown = roadNow ?? CITY_SPEED
+  const shown = mode === 'road' ? roadShown : kmh
   const slows = speed != null && speed > shown
   const submit = () => {
     actions.setSpeedLimit(v.id, setting)
@@ -115,11 +119,15 @@ export function SpeedLimitModal({ v, open, onClose }) {
               </div>
             </>
           ) : (
-            <div className="sl-sign-wrap">
-              <div className="sl-sign"><span key={roadNow ?? 'x'} className="tnum">{roadNow ?? <Path size={40} weight="bold" />}</span></div>
-              <b style={{ fontSize: 15 }}>Follows every road’s limit</b>
-              <span className="subtle" style={{ fontSize: 12.5 }}>{roadNow ? `${roadNow} km/h on this road right now` : 'Picks up the road limit as soon as the truck moves'} · 60 in cities</span>
-            </div>
+            <>
+              {/* Road speed: the dial follows the road's limit and is locked, so it cannot be dragged */}
+              <Dial kmh={roadShown} now={speed} road />
+              <div className="sl-readout">
+                <span key={`r${roadShown}`} className="sl-num tnum">{roadShown}</span>
+                <span className="sl-unit">{roadNow ? 'km/h · this road' : 'km/h · city roads'}</span>
+                <span className="sl-lockpill"><Lock size={12} weight="fill" />Road speed</span>
+              </div>
+            </>
           )}
           {done && (
             <div className="sl-locked" role="status">
