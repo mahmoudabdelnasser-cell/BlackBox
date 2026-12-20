@@ -145,7 +145,7 @@ export function SpeedLimitModal({ v, open, onClose }) {
           </div>
         )}
         <div className="sl-chips">
-          <button type="button" className="road" aria-pressed={mode === 'road'} onClick={() => setMode('road')} disabled={done} style={{ '--c': '#d92d20' }}><Path size={15} weight="bold" />Road speed</button>
+          <button type="button" className="road" aria-pressed={mode === 'road'} onClick={() => setMode('road')} disabled={done} style={{ '--c': 'var(--n-600, #4b5563)' }}><Path size={15} weight="bold" />Road speed</button>
           {PRESETS.map((p) => <button key={p} type="button" aria-pressed={mode === 'fixed' && kmh === p} onClick={() => pickKmh(p)} disabled={done} style={{ '--c': hue(p) }}>{p}</button>)}
         </div>
         {same && !done && <Callout tone="neutral">This is already the truck’s limit.</Callout>}
