@@ -175,13 +175,11 @@ button.list-row.active { background: var(--brand-50); }
 
 /* Speed limit dialog: dial, road strip, lock-in */
 .sl-stage { position: relative; display: grid; place-items: center; padding: 4px 0 0; min-height: 272px; }
-.sl-controls.dim { opacity: .45; }
-.sl-controls.dim:hover, .sl-controls.dim:focus-within { opacity: 1; }
 .sl-gauge { width: 100%; max-width: 330px; display: block; touch-action: none; cursor: grab; user-select: none; }
 .sl-gauge.dragging { cursor: grabbing; }
 .sl-gauge.road { cursor: default; }
 .sl-track { fill: none; stroke: var(--n-150, #eceef2); stroke-width: 14; stroke-linecap: round; }
-.sl-fill { fill: none; stroke-width: 14; stroke-linecap: round; transition: d .45s cubic-bezier(.34,1.56,.64,1), stroke .3s; }
+.sl-fill { fill: none; stroke-width: 14; stroke-linecap: round; transition: stroke .3s; }
 .sl-over { fill: none; stroke: var(--critical, #d92d20); stroke-width: 4; stroke-dasharray: 3 5; opacity: .7; }
 .sl-tick { stroke: var(--n-300, #c9ced6); stroke-width: 2; }
 .sl-tl { font-size: 8.5px; fill: var(--text-3); text-anchor: middle; font-weight: 600; }
@@ -190,7 +188,7 @@ button.list-row.active { background: var(--brand-50); }
 .sl-needle { transform-origin: 120px 118px; transform-box: view-box; transition: transform .55s cubic-bezier(.34,1.56,.64,1); }
 .sl-gauge.dragging .sl-needle, .sl-gauge.dragging .sl-fill { transition: none; }
 .sl-hub { fill: var(--surface, #fff); stroke-width: 4; }
-.sl-knob { fill: #fff; stroke-width: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); transition: cx .45s cubic-bezier(.34,1.56,.64,1), cy .45s cubic-bezier(.34,1.56,.64,1); }
+.sl-knob { fill: #fff; stroke-width: 4; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
 .sl-gauge.dragging .sl-knob { transition: none; }
 .sl-readout { position: absolute; left: 0; right: 0; top: 41%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .sl-readout .sl-numin, .sl-readout .sl-numerr { pointer-events: auto; }
@@ -210,8 +208,6 @@ button.list-row.active { background: var(--brand-50); }
 .sl-lockknob circle { fill: var(--n-600, #4b5563); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
 .sl-lockknob { animation: sl-pop .35s cubic-bezier(.34,1.56,.64,1); transform-box: fill-box; transform-origin: center; }
 
-.sl-controls { display: flex; align-items: center; gap: 10px; }
-.sl-controls input[type="range"] { accent-color: var(--brand-500); cursor: pointer; }
 .sl-msg { min-height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12.5px; color: var(--text-3); }
 .sl-msg .warn { color: var(--warning-ink, #93370d); }
 .sl-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
@@ -232,4 +228,62 @@ button.list-row.active { background: var(--brand-50); }
   .sl-needle, .sl-fill, .sl-knob { transition: none; }
   .sl-num, .sl-mood, .sl-lockpill, .sl-lockknob, .sl-chips button, .sl-locked, .sl-stamp, .sl-locked i { animation: none !important; }
   .sl-locked i { display: none; }
+}
+
+/* ---------- Config · Road network ---------- */
+.rd-split { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+.rd-tree-card { position: sticky; top: 76px; max-height: calc(100vh - 100px); display: flex; flex-direction: column; overflow: hidden; }
+.rd-tools { display: flex; align-items: center; gap: 4px; padding: 10px; border-bottom: 1px solid var(--border); }
+.rd-search { position: relative; flex: 1; display: block; }
+.rd-search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.rd-search .input { width: 100%; height: 34px; padding-left: 32px; }
+.rd-tree { list-style: none; margin: 0; padding: 6px; overflow: auto; flex: 1; }
+.rd-row { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 8px 4px calc(6px + var(--d) * 18px); border-radius: 8px; cursor: pointer; outline: none; }
+.rd-row:hover { background: var(--n-50); }
+.rd-row:focus-visible { box-shadow: inset 0 0 0 2px var(--brand-500); }
+.rd-row.sel { background: var(--brand-50, #eef4ff); }
+.rd-row.sel .rd-name { color: var(--brand-700, #1d4ed8); font-weight: 650; }
+.rd-caret { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: var(--text-3); flex: none; transition: transform .15s; }
+.rd-caret:hover { background: var(--n-100); }
+.rd-caret.open { transform: rotate(90deg); }
+.rd-caret.none { visibility: hidden; }
+.rd-ic { color: var(--text-3); flex: none; }
+.rd-row.sel .rd-ic { color: var(--brand-600, #2563eb); }
+.rd-name { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; font-size: 13.5px; }
+.rd-row .rd-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-ar { font-size: 12px; color: var(--text-3); text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.lv-country > .rd-name, .lv-gov > .rd-name { font-weight: 600; }
+.rd-lim { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 2px; border-radius: 50%; border: 3px solid #d92d20; background: #fff; font-size: 11.5px; font-weight: 800; color: var(--text-1, #111827); }
+.rd-count { flex: none; font-size: 12px; color: var(--text-3); background: var(--n-100); border-radius: 999px; padding: 1px 8px; }
+.rd-detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rd-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-3); margin-bottom: 12px; }
+.rd-crumbs span { display: inline-flex; align-items: center; gap: 4px; }
+.rd-link { border: 0; background: none; padding: 0; font: inherit; color: var(--brand-600, #2563eb); cursor: pointer; }
+.rd-link:hover { text-decoration: underline; }
+.rd-head { display: flex; align-items: flex-start; gap: 14px; }
+.rd-head h2 { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.rd-head-ar { font-size: 15px; color: var(--text-2); margin-top: 2px; text-align: left; }
+.rd-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+.rd-head-act { display: flex; gap: 6px; flex: none; }
+.rd-badge { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--brand-50, #eef4ff); color: var(--brand-600, #2563eb); flex: none; }
+.rd-limit { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+.rd-limit-top { display: flex; align-items: center; gap: 18px; }
+.rd-sign { width: 72px; height: 72px; flex: none; border-radius: 50%; border: 7px solid #d92d20; display: grid; place-items: center; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.rd-sign span { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.rd-limit-in { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rd-limit-in .input { width: 86px; font-size: 18px; font-weight: 700; text-align: center; }
+.rd-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.rd-presets button { min-width: 46px; height: 32px; border-radius: 16px; border: 1px solid var(--border-strong, #d0d5dd); background: var(--surface, #fff); font: inherit; font-weight: 650; font-size: 13px; cursor: pointer; }
+.rd-presets button:hover { border-color: var(--n-400, #98a2b3); }
+.rd-presets button[aria-pressed="true"] { background: var(--n-800, #1f2937); border-color: var(--n-800, #1f2937); color: #fff; }
+.rd-kids { list-style: none; margin: 0; padding: 0; }
+.rd-kids li + li { border-top: 1px solid var(--border); }
+.rd-kids button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.rd-kids button:hover { background: var(--n-50); }
+.rd-kids button:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
+.rd-kind { font-size: 12.5px; white-space: nowrap; }
+.rd-form { display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 900px) {
+  .rd-split { grid-template-columns: 1fr; }
+  .rd-tree-card { position: static; max-height: 420px; }
 }

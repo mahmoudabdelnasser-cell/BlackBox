@@ -21,6 +21,7 @@ import Overview from './super/Overview.jsx'
 import { Registry, VehicleSetup } from './super/Registry.jsx'
 import Users from './super/Users.jsx'
 import Audit from './super/Audit.jsx'
+import Roads from './super/Roads.jsx'
 import DriverApp from './driver/DriverApp.jsx'
 import DesignSystem from './DesignSystem.jsx'
 import { useFleet } from './data/store.jsx'
@@ -81,6 +82,7 @@ export default function App() {
           <Route path="vehicles/:id" element={<VehicleSetup />} />
           <Route path="devices" element={<Devices />} />
           <Route path="devices/:id" element={<DeviceProfile />} />
+          <Route path="roads" element={<Roads />} />
           <Route path="users" element={<Users />} />
           <Route path="audit" element={<Audit />} />
           <Route path="settings" element={<Settings />} />

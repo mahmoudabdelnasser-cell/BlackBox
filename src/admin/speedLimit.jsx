@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Speedometer, CircleNotch, X, ArrowClockwise, PencilSimple, Path, Plus, Minus, CheckCircle, Lock } from '@phosphor-icons/react'
+import { useEffect, useRef, useState } from 'react'
+import { Speedometer, CircleNotch, X, ArrowClockwise, PencilSimple, Path, CheckCircle, Lock } from '@phosphor-icons/react'
 import { useFleet, limitSetting, limitText, effectiveLimit, SPEED_MIN, SPEED_MAX } from '../data/store.jsx'
 import { Badge, Button, Callout, Card, Empty, Modal, useToast } from '../ds/index.jsx'
 import { ago, fmtDateTime } from '../data/format.js'
@@ -65,9 +65,32 @@ function NumEdit({ value, onCommit, disabled }) {
   )
 }
 
-function Dial({ kmh, onChange, now, road, instant }) {
+// Moves a number smoothly toward its target, frame by frame, so the knob always travels along the arc
+// (never a straight line across the dial) and never overshoots the end. Instant while dragging or with reduced motion.
+function useGlide(target, instant) {
+  const [v, setV] = useState(target)
+  const cur = useRef(target)
+  useEffect(() => {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (instant || reduce) { cur.current = target; setV(target); return }
+    const from = cur.current, t0 = performance.now(), dur = 420
+    let raf
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / dur)
+      const val = from + (target - from) * (1 - Math.pow(1 - k, 3))
+      cur.current = val; setV(val)
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, instant])
+  return v
+}
+
+function Dial({ kmh: target, onChange, now, road }) {
   const ref = useRef(null)
   const [drag, setDrag] = useState(false)
+  const kmh = useGlide(target, drag)
   const dragging = useRef(false)
   const end = () => { dragging.current = false; setDrag(false) }
   const fromPointer = (e) => {
@@ -79,9 +102,9 @@ function Dial({ kmh, onChange, now, road, instant }) {
     onChange(snap(((Math.min(405, Math.max(135, a)) - 135) / 270) * G.max))
   }
   const ticks = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
-  const slow = now != null && now > kmh
+  const slow = now != null && now > target
   return (
-    <svg ref={ref} viewBox="0 0 240 196" className={`sl-gauge ${drag || instant ? 'dragging' : ''} ${road ? 'road' : ''}`} role="presentation"
+    <svg ref={ref} viewBox="0 0 240 196" className={`sl-gauge ${drag ? 'dragging' : ''} ${road ? 'road' : ''}`} role="presentation"
       onPointerDown={road ? undefined : (e) => { e.currentTarget.setPointerCapture?.(e.pointerId); dragging.current = true; setDrag(true); fromPointer(e) }}
       onPointerMove={(e) => dragging.current && fromPointer(e)} onPointerUp={(e) => { if (dragging.current) fromPointer(e); end() }} onPointerCancel={end}>
       <path d={arc(0, G.max)} className="sl-track" />
@@ -105,8 +128,6 @@ export function SpeedLimitModal({ v, open, onClose }) {
   const [mode, setMode] = useState(current?.mode === 'road' ? 'road' : 'fixed')
   const [kmh, setKmh] = useState(current?.mode === 'fixed' ? current.kmh : 80)
   const [done, setDone] = useState(false)
-  // while the slider is held, the dial follows it directly instead of springing to each value
-  const [sliding, setSliding] = useState(false)
   const setting = mode === 'road' ? { mode: 'road', kmh: null } : { mode: 'fixed', kmh }
   const same = current && current.mode === setting.mode && (setting.mode === 'road' || current.kmh === setting.kmh)
   const moving = v.live?.motion === 'moving'
@@ -125,7 +146,6 @@ export function SpeedLimitModal({ v, open, onClose }) {
     }, reduce ? 300 : 1400)
   }
   const pickKmh = (k) => { setMode('fixed'); setKmh(k) }
-  const step = (d) => pickKmh(snap(kmh + d))
   return (
     <Modal open={open} onClose={done ? undefined : onClose} icon={Speedometer} title={`Speed limit for ${v.plate}`} width={500}
       description={current ? `Current limit: ${limitLabel(v, current)}` : 'No speed limit yet'}
@@ -137,7 +157,7 @@ export function SpeedLimitModal({ v, open, onClose }) {
         <div className={`sl-stage ${done ? 'done' : ''}`}>
           {mode === 'fixed' ? (
             <>
-              <Dial kmh={kmh} onChange={(k) => !done && pickKmh(k)} now={speed} instant={sliding} />
+              <Dial kmh={kmh} onChange={(k) => !done && pickKmh(k)} now={speed} />
               <div className="sl-readout">
                 <NumEdit value={kmh} onCommit={pickKmh} disabled={done} />
                 <span className="sl-unit">km/h max</span>
@@ -163,14 +183,6 @@ export function SpeedLimitModal({ v, open, onClose }) {
             </div>
           )}
         </div>
-        {(
-          <div className={`sl-controls ${mode === 'road' ? 'dim' : ''}`}>
-            <Button size="sm" icon={Minus} onClick={() => step(-5)} disabled={(mode === 'fixed' && kmh <= SPEED_MIN) || done} aria-label="5 km/h slower" />
-            <input type="range" min={SPEED_MIN} max={SPEED_MAX} step={1} value={kmh} onChange={(e) => pickKmh(Number(e.target.value))}
-              onPointerDown={() => setSliding(true)} onPointerUp={() => setSliding(false)} onPointerCancel={() => setSliding(false)} onBlur={() => setSliding(false)} disabled={done} aria-label="Speed limit in km/h" aria-valuetext={mode === 'road' ? 'Road speed' : `${kmh} km/h`} className="grow" />
-            <Button size="sm" icon={Plus} onClick={() => step(5)} disabled={(mode === 'fixed' && kmh >= SPEED_MAX) || done} aria-label="5 km/h faster" />
-          </div>
-        )}
         <div className="sl-chips">
           <button type="button" className="road" aria-pressed={mode === 'road'} onClick={() => setMode('road')} disabled={done} style={{ '--c': 'var(--n-600, #4b5563)' }}><Path size={15} weight="bold" />Road speed</button>
           {PRESETS.map((p) => <button key={p} type="button" aria-pressed={mode === 'fixed' && kmh === p} onClick={() => pickKmh(p)} disabled={done} style={{ '--c': hue(p) }}>{p}</button>)}

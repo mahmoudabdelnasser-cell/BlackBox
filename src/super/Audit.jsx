@@ -7,7 +7,7 @@ import { AUDIT_LABEL, fmtDateTime } from '../data/format.js'
 import { AdminName } from '../admin/shared.jsx'
 
 const AREAS = {
-  config: ['Black box', 'Black box QR', 'Vehicle', 'User', 'Settings'],
+  config: ['Black box', 'Black box QR', 'Vehicle', 'User', 'Settings', 'Road'],
   tracking: ['Audio recording', 'Live audio', 'Trip', 'Driver'],
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import {
   SquaresFour, MapTrifold, Truck, Cpu, IdentificationCard, Path, Waveform, Gauge, BellRinging, ChartBar, GearSix,
-  Speedometer, MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut, UsersThree, ClipboardText, Faders, Wrench, ShieldStar,
+  Speedometer, MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut, UsersThree, ClipboardText, Faders, Wrench, ShieldStar, Signpost,
 } from '@phosphor-icons/react'
 import { useFleet } from '../data/store.jsx'
 import { Avatar, Dot } from '../ds/index.jsx'
@@ -36,6 +36,9 @@ export const NAV = {
     { group: 'Fleet setup', items: [
       { to: '/config/vehicles', label: 'Vehicle registry', icon: Truck, count: 'noBox' },
       { to: '/config/devices', label: 'Black boxes', icon: Cpu, count: 'devices' },
+    ] },
+    { group: 'Roads', items: [
+      { to: '/config/roads', label: 'Road network', icon: Signpost },
     ] },
     { group: 'Access', items: [
       { to: '/config/users', label: 'Users & roles', icon: UsersThree, count: 'invited' },

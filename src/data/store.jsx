@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { buildSeed, ROUTES, ADMINS, SUPER_ADMIN, FLEET, DEVICE_MODELS, defaultConfig, ROAD_SPEED, CITY_SPEED } from './seed.js'
 import { along, CITIES, slicePath } from './geo.js'
+import { buildRoads } from './roads.js'
 
 const KEY = 'bbx-state-v8'
 const Ctx = createContext(null)
@@ -8,9 +9,13 @@ const Ctx = createContext(null)
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const d = JSON.parse(raw)
+      if (!d.roads) d.roads = buildRoads() // saved before the road network existed
+      return d
+    }
   } catch { /* ignore */ }
-  return buildSeed(Date.now())
+  return { ...buildSeed(Date.now()), roads: buildRoads() }
 }
 
 const ROUTE_FROM_CITY = { obour: 'obour-ismailia', ramadan: 'obour-ismailia', sokhna: 'sokhna-cairo', alex: 'alex-cairo', cairo: 'cairo-alex', suez: 'suez-sokhna', ismailia: 'ismailia-portsaid', portsaid: 'portsaid-ismailia', tanta: 'tanta-alex' }
@@ -42,7 +47,7 @@ export function FleetProvider({ children }) {
   }
 
   const actions = useMemo(() => ({
-    reset() { localStorage.removeItem(KEY); setDb(buildSeed(Date.now())) },
+    reset() { localStorage.removeItem(KEY); setDb({ ...buildSeed(Date.now()), roads: buildRoads() }) },
 
     startTrip(driverId, vehicleId) {
       let tripId = null
@@ -234,6 +239,41 @@ export function FleetProvider({ children }) {
     },
     setUserRole(id, role) { mutate((d) => { const u = d.users.find((x) => x.id === id); u.role = role; logAudit(d, me.id, 'changed_role', id, 'User', `${u.name} is now ${role.replace(/_/g, ' ')}`) }) },
     setUserStatus(id, status) { mutate((d) => { const u = d.users.find((x) => x.id === id); u.status = status; logAudit(d, me.id, status === 'disabled' ? 'disabled_user' : 'enabled_user', id, 'User', u.name) }) },
+    // ---------- Road network (Config): Country → Governorates → Streets → Branch streets ----------
+    addRoad(parent, level, data) {
+      let id
+      mutate((d) => {
+        const siblings = d.roads.filter((r) => r.parent === parent)
+        const tag = { gov: '', street: 'S', branch: 'B' }[level]
+        let n = siblings.length + 1
+        const mk = (k) => level === 'gov' ? `${parent}-${String(k).padStart(2, '0')}` : `${parent}-${tag}${k}`
+        while (d.roads.some((r) => r.id === mk(n))) n++
+        id = mk(n)
+        d.roads.push({ id, parent, level, ...data })
+        const where = d.roads.find((r) => r.id === parent)?.name
+        logAudit(d, me.id, 'road_added', id, 'Road', `${data.name}${where ? ` in ${where}` : ''}${data.limit ? ` · ${data.limit} km/h` : ''}`)
+      })
+      return id
+    },
+    updateRoad(id, patch) {
+      mutate((d) => {
+        const r = d.roads.find((x) => x.id === id)
+        const was = r.limit
+        Object.assign(r, patch)
+        if ('limit' in patch && patch.limit !== was) logAudit(d, me.id, 'road_limit_changed', id, 'Road', `${r.name}: ${was} → ${patch.limit} km/h`)
+        else logAudit(d, me.id, 'road_edited', id, 'Road', `Updated ${Object.keys(patch).join(', ')} of ${r.name}`)
+      })
+    },
+    removeRoad(id) {
+      mutate((d) => {
+        const gone = new Set([id])
+        let grew = true
+        while (grew) { grew = false; for (const r of d.roads) if (gone.has(r.parent) && !gone.has(r.id)) { gone.add(r.id); grew = true } }
+        const r = d.roads.find((x) => x.id === id)
+        d.roads = d.roads.filter((x) => !gone.has(x.id))
+        logAudit(d, me.id, 'road_removed', id, 'Road', `${r.name}${gone.size > 1 ? ` and ${gone.size - 1} under it` : ''}`)
+      })
+    },
     saveSettings(section) { mutate((d) => logAudit(d, me.id, 'changed_settings', section, 'Settings', `Updated ${section}`)) },
     patchDriver(id, patch) { mutate((d) => Object.assign(d.drivers.find((x) => x.id === id), patch)) },
     markNotificationsRead(driverId) { mutate((d) => d.notifications.forEach((n) => { if (n.driverId === driverId) n.read = true })) },
