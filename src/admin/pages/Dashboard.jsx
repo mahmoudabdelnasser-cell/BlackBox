@@ -2,15 +2,18 @@ import { CITIES } from '../../data/geo.js'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Truck, Path, CheckCircle, IdentificationCard, ShieldCheck, BellRinging, WifiHigh, WifiSlash, ArrowRight, MapTrifold, Lightning, BatteryHigh,
+  Truck, Path, IdentificationCard, WifiHigh, WifiSlash, ArrowRight, MapTrifold, Lightning, BatteryHigh, Speedometer, Waveform, MapPin, UsersFour, NavigationArrow,
 } from '@phosphor-icons/react'
-import { useFleet } from '../../data/store.jsx'
+import { useFleet, effectiveLimit, limitSetting } from '../../data/store.jsx'
+import { ruleLabel } from '../../data/speedRules.js'
 import FleetMap from '../../ds/FleetMap.jsx'
-import { Card, KPI, PageHeader, Badge, Status, Button, Empty } from '../../ds/index.jsx'
+import { Card, KPI, PageHeader, Badge, Button, Empty } from '../../ds/index.jsx'
 import { Donut, BarList } from '../../ds/charts.jsx'
-import { SEVERITY, ago, EVENT_LABEL, scoreTone, fmtTime } from '../../data/format.js'
-import { useLiveVehicles, useLookups, VehicleQuick, AlertGlyph, LiveDuration, DriverCell, VehicleCell, TripLink } from '../shared.jsx'
+import { ago, EVENT_LABEL, scoreTone, fmtTime } from '../../data/format.js'
+import { useLiveVehicles, useLookups, VehicleQuick, LiveDuration, DriverCell, VehicleCell, TripLink } from '../shared.jsx'
+import { hue } from '../speedLimit.jsx'
 
+// Operator overview: built around the three core jobs – speed control, live tracking, trips.
 export default function Dashboard() {
   const { db, me } = useFleet()
   const vehicles = useLiveVehicles()
@@ -23,22 +26,22 @@ export default function Dashboard() {
     return {
       total: db.vehicles.length,
       onTrip: db.vehicles.filter((v) => v.status === 'on_trip').length,
-      available: db.vehicles.filter((v) => v.status === 'available').length,
-      drivers: db.drivers.filter((d) => d.activeTripId).length,
-      driversTotal: db.drivers.filter((d) => ['active', 'verified'].includes(d.status)).length,
-      alerts: db.alerts.filter((a) => a.status !== 'resolved').length,
-      newAlerts: db.alerts.filter((a) => a.status === 'new').length,
       online: db.vehicles.filter((v) => v.device?.online).length,
       offline: db.vehicles.filter((v) => v.device && !v.device.online).length,
+      recsToday: db.recordings.filter((r) => Date.now() - (r.start ?? r.at ?? 0) < 864e5).length,
       active,
     }
   }, [db])
+  const moving = vehicles.filter((v) => v.live.motion === 'moving').length
+  const limited = vehicles.filter((v) => effectiveLimit(v)).length
+  const fixed = vehicles.filter((v) => limitSetting(v)?.mode === 'fixed').length
+  const road = vehicles.filter((v) => limitSetting(v)?.mode === 'road').length
+  const rules = db.speedRules || []
 
   const hour = new Date().getHours()
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
   const selV = vehicles.find((v) => v.id === sel)
 
-  // behaviour aggregates (last 30 days of trips)
   const evCounts = {}
   db.trips.forEach((t) => t.events.forEach((e) => { evCounts[e.type] = (evCounts[e.type] || 0) + 1 }))
   const scored = db.drivers.filter((d) => d.safetyScore != null)
@@ -48,82 +51,85 @@ export default function Dashboard() {
     { label: 'High (65–74)', value: scored.filter((d) => d.safetyScore >= 65 && d.safetyScore < 75).length, color: 'var(--serious)' },
     { label: 'Severe (<65)', value: scored.filter((d) => d.safetyScore < 65).length, color: 'var(--critical)' },
   ]
+  const attention = db.vehicles.filter((v) => v.device && (!v.device.online || v.device?.power === 'backup' || v.device?.tamper))
 
   return (
     <>
-      <PageHeader title={`${greet}, ${me.name.split(' ')[0]}`} sub={`Fleet operations overview · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`}
-        actions={<><Button icon={MapTrifold} onClick={() => nav('/admin/live')}>Open live tracking</Button><Button variant="primary" icon={BellRinging} onClick={() => nav('/admin/alerts')}>Alerts ({k.newAlerts})</Button></>} />
+      <PageHeader title={`${greet}, ${me.name.split(' ')[0]}`} sub={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+        actions={<><Button icon={MapTrifold} onClick={() => nav('/admin/live')}>Live tracking</Button><Button variant="primary" icon={Speedometer} onClick={() => nav('/admin/speed-limits')}>Speed limits</Button></>} />
 
       <div className="kpis">
-        <KPI label="Total vehicles" value={k.total} icon={Truck} tone="neutral" sub={`${db.vehicles.filter((v) => v.status === 'out_of_service').length} out of service`} onClick={() => nav('/admin/vehicles')} />
-        <KPI label="Vehicles on active trips" value={k.onTrip} icon={Path} tone="info" sub={`${Math.round((k.onTrip / k.total) * 100)}% utilization now`} onClick={() => nav('/admin/trips')} />
-        <KPI label="Available vehicles" value={k.available} icon={CheckCircle} tone="good" sub="Ready for a QR trip start" onClick={() => nav('/admin/vehicles')} />
-        <KPI label="Active drivers" value={k.drivers} icon={IdentificationCard} tone="info" sub={`of ${k.driversTotal} verified drivers`} onClick={() => nav('/admin/drivers')} />
-        <KPI label="Pending driver checks" value={db.drivers.filter((d) => d.identity === 'pending' || d.license === 'pending').length} icon={ShieldCheck} tone="serious" sub="Identity or license to review" onClick={() => nav('/admin/drivers')} />
-        <KPI label="Unresolved alerts" value={k.alerts} icon={BellRinging} tone="serious" sub={`${k.newAlerts} not yet acknowledged`} onClick={() => nav('/admin/alerts')} />
-        <KPI label="Online devices" value={k.online} icon={WifiHigh} tone="good" sub={`${Math.round((k.online / k.total) * 100)}% of black boxes`} onClick={() => nav('/admin/vehicles')} />
-        <KPI label="Offline devices" value={k.offline} icon={WifiSlash} tone="critical" sub="No data for 30+ min" onClick={() => nav('/admin/vehicles')} />
+        <KPI label="Speed limited" value={limited} icon={Speedometer} tone="neutral" sub={`${fixed} fixed · ${road} road speed · ${rules.length} group rules`} onClick={() => nav('/admin/speed-limits')} />
+        <KPI label="Moving now" value={moving} icon={NavigationArrow} tone="good" sub={`${k.onTrip} of ${k.total} trucks on a trip`} onClick={() => nav('/admin/live')} />
+        <KPI label="Trips in progress" value={k.active.length} icon={Path} tone="info" sub={`${db.trips.length} trips in the last 30 days`} onClick={() => nav('/admin/trips')} />
+        <KPI label="Black boxes online" value={`${k.online}/${k.total}`} icon={WifiHigh} tone={k.offline ? 'warning' : 'good'} sub={k.offline ? `${k.offline} offline for 30+ min` : 'All reporting'} onClick={() => nav('/admin/live')} />
       </div>
 
       <div className="g-dash">
-        <Card title="Live fleet map" sub="Updates every few seconds · select a truck for its quick profile" icon={MapTrifold} pad={false}
-          actions={<Link to="/admin/live" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>Full screen <ArrowRight size={14} /></Link>}>
+        <Card title="Live fleet map" sub="Select a truck to see it in detail" icon={MapTrifold} pad={false}
+          actions={<Link to="/admin/live" className="btn btn-ghost btn-sm" style={{ textDecoration: 'none' }}>Open live tracking <ArrowRight size={14} /></Link>}>
           <div style={{ position: 'relative' }}>
             <FleetMap vehicles={vehicles} selectedId={sel} onSelect={setSel} height={440} />
             {selV && <div className="map-overlay-card"><VehicleQuick v={selV} onClose={() => setSel(null)} /></div>}
           </div>
         </Card>
 
-        <Card title="Recent alerts" sub={`${k.newAlerts} new`} icon={BellRinging} pad={false}
-          footer={<><span>Showing latest 7</span><Link to="/admin/alerts">View all alerts</Link></>}>
-          {[...db.alerts].sort((a, b) => b.at - a.at).slice(0, 7).map((a) => (
-            <Link key={a.id} to="/admin/alerts" className="list-row">
-              <AlertGlyph type={a.type} tone={SEVERITY[a.severity].tone} />
-              <div className="cell-stack grow">
-                <span className="row" style={{ gap: 6 }}><b style={{ fontWeight: 600 }}>{a.label}</b>{a.status === 'new' && <Badge tone="critical">New</Badge>}</span>
-                <span className="cell-sub" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{V[a.vehicleId]?.plate} · {a.location}</span>
+        <Card title="Speed control" sub={`${limited} of ${k.total} trucks held`} icon={Speedometer} pad={false}
+          footer={<><span>Changes reach the black box in seconds</span><Link to="/admin/speed-limits">Manage</Link></>}>
+          <div className="dash-split">
+            <div><span className="ds-v tnum">{fixed}</span><span className="ds-l">Fixed limit</span></div>
+            <div><span className="ds-v tnum">{road}</span><span className="ds-l">Road speed</span></div>
+            <div><span className="ds-v tnum">{rules.length}</span><span className="ds-l">Group rules</span></div>
+          </div>
+          {rules.length === 0 && <Empty icon={UsersFour} title="No group rules">Hold a whole truck type, cargo or road to one speed.</Empty>}
+          {rules.map((r) => (
+            <Link key={r.id} to="/admin/speed-limits" className="list-row">
+              <span className="ic-box tone-neutral">{r.where?.road?.length ? <MapPin size={16} /> : <UsersFour size={16} />}</span>
+              <div className="cell-stack grow" style={{ minWidth: 0 }}>
+                <b style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ruleLabel(r, db.roads, db.vehicles)}</b>
+                <span className="cell-sub">{r.status === 'pending' ? 'Sending to the trucks…' : `Applied ${ago(r.appliedAt || r.at)}`}</span>
               </div>
-              <span className="subtle tnum" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{ago(a.at)}</span>
+              <span className="kmh-pill" style={{ '--c': hue(r.kmh) }}>{r.kmh}</span>
             </Link>
           ))}
         </Card>
       </div>
 
-      <div>
-        <Card title="Active trips" sub={`${k.active.length} in progress`} icon={Path} pad={false}
-          footer={<><span>Trips start when a driver scans the truck QR code</span><Link to="/admin/trips">All trips</Link></>}>
-          {k.active.length === 0 ? <Empty icon={Path} title="No trips in progress">Trips appear here as soon as a driver confirms a truck in the app.</Empty> : (
-            <div className="table-wrap">
-              <table className="table stack">
-                <thead><tr><th>Trip</th><th>Vehicle</th><th>Driver</th><th>Started</th><th>Duration</th><th>Current location</th></tr></thead>
-                <tbody>
-                  {k.active.map((t) => {
-                    const lv = vehicles.find((v) => v.id === t.vehicleId)
-                    return (
-                      <tr key={t.id} className="clickable" onClick={() => nav(`/admin/trips/${t.id}`)}>
-                        <td data-label="Trip"><TripLink id={t.id} /></td>
-                        <td data-label="Vehicle"><VehicleCell v={V[t.vehicleId]} sub={V[t.vehicleId].type} /></td>
-                        <td data-label="Driver"><DriverCell d={D[t.driverId]} /></td>
-                        <td data-label="Started" className="tnum">{fmtTime(t.start)}</td>
-                        <td data-label="Duration"><LiveDuration start={t.start} /></td>
-                        <td data-label="Current location">
-                          <div className="cell-stack"><span>{lv.live.motion === 'idle' ? <Badge tone="warning">Idle</Badge> : <span className="tnum">{lv.live.speed} km/h</span>}</span>
-                            <span className="cell-sub">{Math.round(lv.live.progress * 100)}% to {t.destinationDefined ? CITIES[t.to].name : 'no set destination'}</span></div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
-
-      </div>
+      <Card title="Trips in progress" sub={`${k.active.length} active`} icon={Path} pad={false}
+        footer={<><span>Trips start when a driver scans the truck QR code</span><Link to="/admin/trips">All trips</Link></>}>
+        {k.active.length === 0 ? <Empty icon={Path} title="No trips in progress">Trips appear here as soon as a driver confirms a truck in the app.</Empty> : (
+          <div className="table-wrap">
+            <table className="table stack">
+              <thead><tr><th>Trip</th><th>Truck</th><th>Driver</th><th>Started</th><th>Duration</th><th>Progress</th></tr></thead>
+              <tbody>
+                {k.active.map((t) => {
+                  const lv = vehicles.find((v) => v.id === t.vehicleId)
+                  const pct = Math.round(lv.live.progress * 100)
+                  return (
+                    <tr key={t.id} className="clickable" onClick={() => nav(`/admin/trips/${t.id}`)}>
+                      <td data-label="Trip"><TripLink id={t.id} /></td>
+                      <td data-label="Truck"><VehicleCell v={V[t.vehicleId]} sub={V[t.vehicleId].type} /></td>
+                      <td data-label="Driver"><DriverCell d={D[t.driverId]} /></td>
+                      <td data-label="Started" className="tnum">{fmtTime(t.start)}</td>
+                      <td data-label="Duration"><LiveDuration start={t.start} /></td>
+                      <td data-label="Progress" style={{ minWidth: 200 }}>
+                        <div className="cell-stack" style={{ gap: 6 }}>
+                          <span className="row between" style={{ fontSize: 12 }}><span className="muted">{t.destinationDefined ? `To ${CITIES[t.to].name}` : 'No set destination'}</span><span className="tnum">{lv.live.motion === 'idle' ? <Badge tone="warning">Idle</Badge> : `${lv.live.speed} km/h`}</span></span>
+                          <div className="meter"><i style={{ width: `${pct}%` }} /></div>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       <div className="g-3">
-        <Card title="Driver risk distribution" sub={`${scored.length} rated drivers · 30 days`} icon={IdentificationCard}
-          footer={<><span>Score = weighted violations per 100 km</span><Link to="/admin/behavior">Details</Link></>}>
+        <Card title="Driver risk" sub={`${scored.length} rated drivers · 30 days`} icon={IdentificationCard}
+          footer={<><span>Weighted violations per 100 km</span><Link to="/admin/behavior">Details</Link></>}>
           <Donut data={risk} centerSub="drivers" />
         </Card>
         <Card title="Most frequent violations" sub="All trips · 30 days" icon={Lightning}>
@@ -137,16 +143,11 @@ export default function Dashboard() {
             </div>
           ))}
         </Card>
-        <Card title="Device health" sub="Black box connectivity and power" icon={WifiHigh} pad={false} footer={<><span>Firmware 4.2.1 is the latest</span><Link to="/admin/vehicles">Black boxes</Link></>}>
-          <div style={{ padding: 16, borderBottom: '1px solid var(--border)' }}>
-            <Donut size={104} thickness={13} data={[
-              { label: 'Online', value: k.online, color: 'var(--good)' },
-              { label: 'Offline', value: k.offline, color: 'var(--critical)' },
-              { label: 'On backup power', value: db.vehicles.filter((v) => v.device?.power === 'backup').length, color: 'var(--warning)' },
-            ]} center={`${Math.round((k.online / k.total) * 100)}%`} centerSub="online" />
-          </div>
-          {db.vehicles.filter((v) => v.device && (!v.device.online || v.device?.power === 'backup' || v.device?.tamper)).map((v) => (
-            <Link key={v.id} to={`/admin/vehicles/${v.id}?tab=device`} className="list-row">
+        <Card title="Black boxes needing attention" sub={`${attention.length} trucks`} icon={WifiHigh} pad={false}
+          footer={<><span>{k.recsToday} recordings in the last 24 h</span><Link to="/admin/audio"><Waveform size={13} /> Recordings</Link></>}>
+          {attention.length === 0 && <Empty icon={WifiHigh} title="All black boxes are healthy" />}
+          {attention.map((v) => (
+            <Link key={v.id} to={`/admin/live/${v.id}?tab=device`} className="list-row">
               <span className={`ic-box tone-${v.device?.online ? 'warning' : 'critical'}`}>{v.device?.online ? <BatteryHigh size={16} /> : <WifiSlash size={16} />}</span>
               <div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{v.plate}</b><span className="cell-sub">{v.device?.online ? (v.device?.tamper || 'Running on backup battery') : 'No signal'} · {v.device?.serial}</span></div>
               <span className="subtle" style={{ fontSize: 12 }}>{ago(v.device?.lastComm)}</span>

@@ -228,12 +228,12 @@ export default function DriverApp() {
             <div className="screen">
               <div className="dapp" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
                 {nav.screen !== 'scanner' && (
-                  <div className="d-status"><span>{now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><span className="icons"><CellSignalFull size={16} weight="fill" />{sim.online ? <WifiHigh size={16} weight="bold" /> : <span style={{ fontSize: 11 }}>No net</span>}<BatteryFull size={20} weight="fill" /></span></div>
+                  <div className="d-status"><span>{now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span><span className="icons"><CellSignalFull size={16} />{sim.online ? <WifiHigh size={16} /> : <span style={{ fontSize: 11 }}>No net</span>}<BatteryFull size={20} /></span></div>
                 )}
                 {nav.screen === 'summary' ? S.Summary(ctx, false) : nav.screen === 'tripDetail' ? S.Summary(ctx, true) : Screen ? <Screen key={nav.key} {...ctx} /> : null}
                 {withNav && <S.BottomNav {...ctx} />}
                 <S.Sheets {...ctx} />
-                {splash && <div className="splash"><div style={{ textAlign: 'center' }}><Truck size={56} weight="fill" /><div style={{ fontWeight: 750, fontSize: 20, marginTop: 8 }}>{t('appName')}</div></div></div>}
+                {splash && <div className="splash"><div style={{ textAlign: 'center' }}><Truck size={56} /><div style={{ fontWeight: 750, fontSize: 20, marginTop: 8 }}>{t('appName')}</div></div></div>}
               </div>
             </div>
           </div>

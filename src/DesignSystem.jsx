@@ -142,18 +142,18 @@ export default function DesignSystem() {
         <div className="g-2">
           <div style={{ background: 'var(--n-900)', borderRadius: 12, padding: 10, color: 'var(--n-300)' }}>
             <div className="sb-group" style={{ paddingTop: 4 }}>Overview</div>
-            <a className="sb-link active"><SquaresFour size={18} weight="fill" /> Dashboard</a>
+            <a className="sb-link active"><SquaresFour size={18} /> Dashboard</a>
             <a className="sb-link"><Path size={18} /> Trips & Routes <span className="sb-count muted">6</span></a>
             <a className="sb-link"><Bell size={18} /> Alerts & Notifications <span className="sb-count">7</span></a>
           </div>
           <div className="dapp" style={{ height: 'auto', borderRadius: 16, overflow: 'hidden', border: '1px solid var(--border)' }}>
             <div style={{ padding: 16, background: 'var(--d-bg)' }} className="col">
-              <button className="dbtn primary xl"><QrCode size={28} weight="bold" /> Start trip</button>
+              <button className="dbtn primary xl"><QrCode size={28} /> Start trip</button>
               <button className="dbtn danger">End trip</button>
               <button className="dbtn secondary">Scan again</button>
             </div>
             <nav className="dnav" style={{ paddingBottom: 8 }}>
-              {[[House, 'Home', true], [ListBullets, 'My trips'], [Bell, 'Alerts'], [User, 'Profile']].map(([I, l, a]) => <button key={l} aria-current={a ? 'page' : undefined}><I size={26} weight={a ? 'fill' : 'regular'} />{l}</button>)}
+              {[[House, 'Home', true], [ListBullets, 'My trips'], [Bell, 'Alerts'], [User, 'Profile']].map(([I, l, a]) => <button key={l} aria-current={a ? 'page' : undefined}><I size={26} />{l}</button>)}
             </nav>
           </div>
         </div>

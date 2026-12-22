@@ -116,8 +116,8 @@ function Tree({ root, kids, byId, selId, onSelect }) {
                 data-id={r.id} tabIndex={sel ? 0 : -1} className={`rd-row lv-${r.level} ${sel ? 'sel' : ''}`} style={{ '--d': depth - 1 }}
                 onClick={() => onSelect(r.id)} onKeyDown={(e) => onKey(e, i)}>
                 <span className={`rd-caret ${hasKids ? '' : 'none'} ${expanded ? 'open' : ''}`}
-                  onClick={(e) => { if (!hasKids || matches) return; e.stopPropagation(); toggle(r.id) }}><CaretRight size={12} weight="bold" /></span>
-                <Icon size={16} weight={sel ? 'fill' : 'regular'} className="rd-ic" />
+                  onClick={(e) => { if (!hasKids || matches) return; e.stopPropagation(); toggle(r.id) }}><CaretRight size={12} /></span>
+                <Icon size={16} className="rd-ic" />
                 <span className="rd-name">{r.name}<span className="rd-ar" lang="ar" dir="rtl">{r.nameAr}</span></span>
                 {hasLimit(r) ? <span className="rd-lim tnum">{r.limit}</span> : n > 0 && <span className="rd-count tnum">{n}</span>}
               </li>
@@ -153,7 +153,7 @@ function Detail({ node, kids, byId, onSelect }) {
           <span aria-current="page">{node.name}</span>
         </nav>
         <div className="rd-head">
-          <span className={`rd-badge lv-${node.level}`}><Icon size={22} weight="duotone" /></span>
+          <span className={`rd-badge lv-${node.level}`}><Icon size={22} /></span>
           <div className="grow">
             <h2>{node.name}</h2>
             <div className="rd-head-ar" lang="ar" dir="rtl">{node.nameAr || <span className="subtle" dir="ltr">No Arabic name</span>}</div>

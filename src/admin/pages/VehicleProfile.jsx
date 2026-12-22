@@ -35,14 +35,14 @@ export default function VehicleProfile() {
   const v = v0 ? { ...v0, live: vehicleLive(v0, db, now) } : null
   const trips = db.trips.filter((t) => t.vehicleId === id).sort((a, b) => b.start - a.start)
   const recs = db.recordings.filter((r) => r.vehicleId === id)
-  if (!v0) return <Empty icon={Truck} title="Vehicle not found" action={<Link to="/admin/vehicles">Back to vehicles</Link>} />
+  if (!v0) return <Empty icon={Truck} title="Vehicle not found" action={<Link to="/admin/live">Back to live tracking</Link>} />
 
   return (
     <>
-      <div className="crumbs"><Link to="/admin/vehicles"><CaretLeft size={12} /> Vehicles</Link> / <span>{v.plate}</span></div>
+      <div className="crumbs"><Link to="/admin/live"><CaretLeft size={12} /> Live tracking</Link> / <span>{v.plate}</span></div>
       <Card pad={false}>
         <div className="profile-h">
-          <div className="ph-icon"><Truck size={28} weight="duotone" /></div>
+          <div className="ph-icon"><Truck size={28} /></div>
           <div className="grow col" style={{ gap: 6 }}>
             <div className="row wrap" style={{ gap: 10 }}><h1>{v.plate}</h1><Status map={VEHICLE_STATUS} value={v.status} /><Badge tone={MOTION[v.live.motion].tone}>{MOTION[v.live.motion].label}</Badge></div>
             <span className="muted">{v.make} {v.model} · {v.type} · {v.year} · <span className="mono">{v.id}</span></span>
@@ -52,7 +52,7 @@ export default function VehicleProfile() {
           </div>
         </div>
         <div className="profile-stats">
-          <div><span className="ps-l">Current driver</span><span className="ps-v">{v.driverId ? <Link to={`/admin/drivers/${v.driverId}`}>{db.drivers.find((d) => d.id === v.driverId).name}</Link> : 'None'}</span></div>
+          <div><span className="ps-l">Current driver</span><span className="ps-v">{v.driverId ? db.drivers.find((d) => d.id === v.driverId).name : "None"}</span></div>
           <div><span className="ps-l">Black box</span><span className="ps-v"><DeviceSignal v={v} /></span></div>
           <div><span className="ps-l">Speed limit</span><span className="ps-v"><button className="linkish" onClick={() => setSp({ tab: 'speed' })}><SpeedLimitBadge v={v} /></button></span></div>
           <div><span className="ps-l">Odometer</span><span className="ps-v tnum">{num(v.odometer)} km</span></div>

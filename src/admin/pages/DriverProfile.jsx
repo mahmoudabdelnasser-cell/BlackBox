@@ -23,13 +23,13 @@ export default function DriverProfile() {
   const [sp, setSp] = useSearchParams()
   const tab = sp.get('tab') || 'overview'
   const d = db.drivers.find((x) => x.id === id)
-  if (!d) return <Empty title="Driver not found" action={<Link to="/admin/drivers">Back to drivers</Link>} />
+  if (!d) return <Empty title="Driver not found" action={<Link to="/config/drivers">Back to drivers</Link>} />
   const trips = db.trips.filter((t) => t.driverId === id).sort((a, b) => b.start - a.start)
   const canDrive = d.identity === 'verified' && d.license === 'valid' && !['suspended', 'invited', 'profile_incomplete'].includes(d.status)
 
   return (
     <>
-      <div className="crumbs"><Link to="/admin/drivers"><CaretLeft size={12} /> Drivers</Link> / <span>{d.name}</span></div>
+      <div className="crumbs"><Link to="/config/drivers"><CaretLeft size={12} /> Drivers</Link> / <span>{d.name}</span></div>
       <Card pad={false}>
         <div className="profile-h">
           <Avatar name={d.name} size="lg" />
@@ -87,11 +87,11 @@ function Overview({ d, trips, canDrive }) {
         </Card>
         <Card title="Recent activity" icon={ClockCounterClockwise} pad={false}>
           {trips.slice(0, 5).map((t) => (
-            <Link key={t.id} to={`/admin/trips/${t.id}`} className="list-row">
+            <div key={t.id} className="list-row">
               <span className="ic-box tone-neutral"><Path size={16} /></span>
               <div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{CITIES[t.from].name} → {CITIES[t.to].name}</b><span className="cell-sub">{V[t.vehicleId]?.plate} · {fmtDateTime(t.start)}</span></div>
               <Status map={TRIP_STATUS} value={t.status} />
-            </Link>
+            </div>
           ))}
           {trips.length === 0 && <Empty title="No activity yet" />}
         </Card>
@@ -168,7 +168,7 @@ function TripHistory({ trips }) {
   const nav = useNavigate()
   return (
     <Card pad={false} title="Trip history">
-      <DataTable rows={trips} onRowClick={(t) => nav(`/admin/trips/${t.id}`)} initialSort={{ key: 'start', dir: 'desc' }} pageSize={10} columns={[
+      <DataTable rows={trips} initialSort={{ key: 'start', dir: 'desc' }} pageSize={10} columns={[
         { key: 'id', header: 'Trip', render: (t) => <TripLink id={t.id} /> },
         { key: 'v', header: 'Vehicle', render: (t) => <VehicleCell v={V[t.vehicleId]} /> },
         { key: 'route', header: 'Route', render: (t) => `${CITIES[t.from].name} → ${CITIES[t.to].name}` },

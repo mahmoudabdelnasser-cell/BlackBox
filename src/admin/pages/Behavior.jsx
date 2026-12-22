@@ -71,7 +71,7 @@ export default function Behavior() {
               { key: 'km', header: 'Distance', num: true, sort: (d) => d.km, render: (d) => `${num(d.km)} km` },
             ]} />
           ) : (
-            <DataTable rows={stats.vehicles} onRowClick={(v) => nav(`/admin/vehicles/${v.id}?tab=behavior`)} initialSort={{ key: 'per100', dir: 'desc' }} pageSize={8} columns={[
+            <DataTable rows={stats.vehicles} onRowClick={(v) => nav(`/admin/live/${v.id}?tab=behavior`)} initialSort={{ key: 'per100', dir: 'desc' }} pageSize={8} columns={[
               { key: 'v', header: 'Vehicle', sort: (v) => v.plate, render: (v) => <VehicleCell v={V[v.id]} /> },
               { key: 'score', header: 'Score', num: true, sort: (v) => v.score, render: (v) => <Badge tone={scoreTone(v.score)}>{v.score}</Badge> },
               { key: 'per100', header: 'Events / 100 km', num: true, sort: (v) => v.per100, render: (v) => v.per100 },
@@ -83,7 +83,7 @@ export default function Behavior() {
           <Card title="Why this score?" sub={sel.name}>
             <div className="row" style={{ gap: 10, marginBottom: 14 }}><Badge tone={scoreTone(sel.score)}>{sel.score} · {riskLabel(sel.score)}</Badge><span className="subtle" style={{ fontSize: 12 }}>{sel.trips.length} trips · {num(sel.km)} km</span></div>
             <ScoreBreakdown score={sel.score} trips={sel.trips} />
-            <div style={{ marginTop: 12 }}><button className="btn btn-secondary btn-sm" onClick={() => nav(`/admin/drivers/${sel.id}?tab=safety`)}>Open driver profile</button></div>
+
           </Card>
         )}
       </div>

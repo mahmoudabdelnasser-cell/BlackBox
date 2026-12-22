@@ -3,7 +3,6 @@ import { Cube, ArrowCounterClockwise, Swatches } from '@phosphor-icons/react'
 import AdminLayout from './admin/AdminLayout.jsx'
 import Dashboard from './admin/pages/Dashboard.jsx'
 import LiveTracking from './admin/pages/LiveTracking.jsx'
-import Vehicles from './admin/pages/Vehicles.jsx'
 import Devices from './admin/pages/Devices.jsx'
 import DeviceProfile from './admin/pages/DeviceProfile.jsx'
 import VehicleProfile from './admin/pages/VehicleProfile.jsx'
@@ -14,8 +13,6 @@ import TripProfile from './admin/pages/TripProfile.jsx'
 import Audio from './admin/pages/Audio.jsx'
 import Behavior from './admin/pages/Behavior.jsx'
 import SpeedLimits from './admin/pages/SpeedLimits.jsx'
-import Alerts from './admin/pages/Alerts.jsx'
-import Reports from './admin/pages/Reports.jsx'
 import Settings from './admin/pages/Settings.jsx'
 import Overview from './super/Overview.jsx'
 import { Registry, VehicleSetup } from './super/Registry.jsx'
@@ -35,7 +32,7 @@ function ReviewBar() {
   const exp = loc.pathname.startsWith('/driver') ? 'driver' : loc.pathname.startsWith('/config') ? 'super' : loc.pathname.startsWith('/design-system') ? 'ds' : 'admin'
   return (
     <div className="review-bar">
-      <span className="rb-brand"><Cube size={18} weight="duotone" /> BlackBox</span>
+      <span className="rb-brand"><Cube size={18} /> BlackBox</span>
       <span className="rb-tag hide-sm">DESIGN REVIEW</span>
       <label className="row" style={{ gap: 8 }}>
         <span className="hide-sm">Experience</span>
@@ -63,23 +60,21 @@ export default function App() {
         <Route path="/admin" element={<AdminLayout key="operator" area="operator" />}>
           <Route index element={<Dashboard />} />
           <Route path="live" element={<LiveTracking />} />
-          <Route path="vehicles" element={<Vehicles />} />
-          <Route path="vehicles/:id" element={<VehicleProfile />} />
-          <Route path="drivers" element={<Drivers />} />
-          <Route path="drivers/:id" element={<DriverProfile />} />
+          <Route path="live/:id" element={<VehicleProfile />} />
           <Route path="trips" element={<Trips />} />
           <Route path="trips/:id" element={<TripProfile />} />
           <Route path="audio" element={<Audio />} />
           <Route path="speed-limits" element={<SpeedLimits />} />
           <Route path="behavior" element={<Behavior />} />
-          <Route path="alerts" element={<Alerts />} />
-          <Route path="reports" element={<Reports />} />
+          <Route path="logs" element={<Audit operator />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
         <Route path="/config" element={<AdminLayout key="super" area="super" />}>
           <Route index element={<Overview />} />
           <Route path="vehicles" element={<Registry />} />
           <Route path="vehicles/:id" element={<VehicleSetup />} />
+          <Route path="drivers" element={<Drivers />} />
+          <Route path="drivers/:id" element={<DriverProfile />} />
           <Route path="devices" element={<Devices />} />
           <Route path="devices/:id" element={<DeviceProfile />} />
           <Route path="roads" element={<Roads />} />

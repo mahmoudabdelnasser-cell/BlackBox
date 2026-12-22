@@ -38,7 +38,7 @@ export default function LiveTracking() {
                 const d = D[v.driverId]
                 return (
                   <button key={v.id} className={`list-row ${sel === v.id ? 'active' : ''}`} onClick={() => setSel(v.id)}>
-                    <span className={`ic-box tone-${m.tone}`}><Truck size={16} weight="duotone" /></span>
+                    <span className={`ic-box tone-${m.tone}`}><Truck size={16} /></span>
                     <div className="cell-stack grow" style={{ minWidth: 0 }}>
                       <b style={{ fontWeight: 650 }}>{v.plate}</b>
                       <span className="cell-sub" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

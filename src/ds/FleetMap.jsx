@@ -113,9 +113,9 @@ export default function FleetMap({ vehicles = [], selectedId, onSelect, routes =
         })}
       </svg>
       <div className="map-ctrl">
-        <button onClick={() => zoom(0.7)} aria-label="Zoom in"><Plus size={14} weight="bold" /></button>
-        <button onClick={() => zoom(1.4)} aria-label="Zoom out"><Minus size={14} weight="bold" /></button>
-        <button onClick={() => setView(null)} aria-label="Reset view"><ArrowsOut size={14} weight="bold" /></button>
+        <button onClick={() => zoom(0.7)} aria-label="Zoom in"><Plus size={14} /></button>
+        <button onClick={() => zoom(1.4)} aria-label="Zoom out"><Minus size={14} /></button>
+        <button onClick={() => setView(null)} aria-label="Reset view"><ArrowsOut size={14} /></button>
       </div>
       {legend && vehicles.length > 1 && (
         <div className="map-legend">

@@ -10,9 +10,9 @@ export function Button({ variant = 'secondary', size, icon: Icon, iconRight: Ico
   const s = size === 'sm' ? 14 : size === 'lg' ? 18 : 16
   return (
     <button type="button" className={cls} {...rest}>
-      {Icon && <Icon size={s} weight="bold" />}
+      {Icon && <Icon size={s} />}
       {children}
-      {IconR && <IconR size={s} weight="bold" />}
+      {IconR && <IconR size={s} />}
     </button>
   )
 }
@@ -23,7 +23,7 @@ export function Badge({ tone = 'neutral', children, dot = true, icon }) {
   const Icon = icon === true ? TONE_ICON[tone] : icon
   return (
     <span className={`badge tone-${tone}`}>
-      {Icon ? <Icon size={13} weight="fill" /> : dot ? <span className="dot" /> : null}
+      {Icon ? <Icon size={13} /> : dot ? <span className="dot" /> : null}
       {children}
     </span>
   )
@@ -49,7 +49,7 @@ export function Card({ title, sub, actions, children, footer, pad = true, classN
       {(title || actions) && (
         <header className="card-h">
           <div className="col" style={{ gap: 2 }}>
-            <h3>{Icon && <Icon size={16} weight="duotone" color="var(--text-3)" />}{title}</h3>
+            <h3>{Icon && <Icon size={16} color="var(--text-3)" />}{title}</h3>
             {sub && <span className="sub">{sub}</span>}
           </div>
           {actions && <div className="row">{actions}</div>}
@@ -66,7 +66,7 @@ export function Tabs({ tabs, value, onChange }) {
     <div className="tabs" role="tablist">
       {tabs.map((t) => (
         <button key={t.id} role="tab" className="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}>
-          {t.icon && <t.icon size={15} weight={value === t.id ? 'fill' : 'regular'} />}
+          {t.icon && <t.icon size={15} />}
           {t.label}
           {t.count != null && <span className="count">{t.count}</span>}
         </button>
@@ -111,7 +111,7 @@ export function Field({ label, hint, error, children, required }) {
     <div className="field">
       {label && <label>{label}{required && <span style={{ color: 'var(--critical)' }}> *</span>}</label>}
       {children}
-      {error ? <span className="error-text"><WarningCircle size={14} weight="fill" />{error}</span> : hint ? <span className="hint">{hint}</span> : null}
+      {error ? <span className="error-text"><WarningCircle size={14} />{error}</span> : hint ? <span className="hint">{hint}</span> : null}
     </div>
   )
 }
@@ -124,7 +124,7 @@ export function Callout({ tone = 'info', title, children, icon, action }) {
   const Icon = icon || TONE_ICON[tone] || Info
   return (
     <div className={`callout tone-${tone}`} role={tone === 'critical' ? 'alert' : 'status'}>
-      <Icon size={18} weight="fill" />
+      <Icon size={18} />
       <div className="grow">{title && <b>{title} </b>}<span>{children}</span></div>
       {action}
     </div>
@@ -160,7 +160,7 @@ export function Meter({ value, tone, max = 100 }) {
 }
 
 // ---------- Modal ----------
-export function Modal({ open, onClose, title, description, icon: Icon, tone = 'info', children, footer, width }) {
+export function Modal({ open, onClose, title, description, icon: Icon, tone = 'info', children, footer, width, closable = true }) {
   const ref = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -186,9 +186,9 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone = 'i
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} style={{ width: width ? `min(${width}px, 100%)` : undefined }}>
         <div className="modal-h">
-          {Icon && <div className={`modal-icon tone-${tone}`}><Icon size={20} weight="duotone" /></div>}
+          {Icon && <div className={`modal-icon tone-${tone}`}><Icon size={20} /></div>}
           <div className="grow"><h2>{title}</h2>{description && <p>{description}</p>}</div>
-          <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="Close" />
+          {closable && <Button variant="ghost" size="sm" icon={X} onClick={onClose} aria-label="Close" />}
         </div>
         {children && <div className="modal-b">{children}</div>}
         {footer && <div className="modal-f">{footer}</div>}
@@ -226,7 +226,7 @@ export function ToastProvider({ children }) {
           const Icon = TONE_ICON[t.tone] || Info
           return (
             <div className="toast" key={t.id}>
-              <Icon size={18} weight="fill" color={color[t.tone]} style={{ flex: 'none', marginTop: 1 }} />
+              <Icon size={18} color={color[t.tone]} style={{ flex: 'none', marginTop: 1 }} />
               <div><div className="t-title">{t.title}</div>{t.body && <div className="t-body">{t.body}</div>}</div>
             </div>
           )
@@ -287,7 +287,7 @@ export function DataTable({ columns, rows, onRowClick, selectable, bulkActions, 
                 <th key={c.key} className={`${c.sort ? 'sortable' : ''} ${c.num ? 'num' : ''}`} style={{ width: c.width }} onClick={() => c.sort && toggleSort(c.key)}
                   aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
                   {c.header}
-                  {c.sort && <span className="sort">{sort?.key === c.key ? (sort.dir === 'asc' ? <CaretUp size={11} weight="bold" /> : <CaretDown size={11} weight="bold" />) : <CaretUpDown size={11} />}</span>}
+                  {c.sort && <span className="sort">{sort?.key === c.key ? (sort.dir === 'asc' ? <CaretUp size={11} /> : <CaretDown size={11} />) : <CaretUpDown size={11} />}</span>}
                 </th>
               ))}
             </tr>
@@ -348,7 +348,7 @@ export function KPI({ label, value, icon: Icon, tone = 'info', delta, sub, onCli
     <button className="kpi" onClick={onClick} type="button" disabled={!onClick}>
       <div className="row between">
         <span className="kpi-label">{label}</span>
-        {Icon && <span className={`kpi-icon tone-${tone}`}><Icon size={16} weight="duotone" /></span>}
+        {Icon && <span className={`kpi-icon tone-${tone}`}><Icon size={16} /></span>}
       </div>
       <div className="kpi-value tnum">{value}</div>
       <div className="kpi-sub">{delta && <span className={`kpi-delta ${delta.tone}`}>{delta.text}</span>}{sub}</div>

@@ -10,23 +10,18 @@ import { Avatar, Dot } from '../ds/index.jsx'
 // Operator: day-to-day tracking. Config: system configuration only.
 export const NAV = {
   operator: [
-    { group: 'Overview', items: [
-      { to: '/admin', label: 'Dashboard', icon: SquaresFour, end: true },
-      { to: '/admin/live', label: 'Live Tracking', icon: MapTrifold },
+    { group: null, items: [
+      { to: '/admin', label: 'Overview', icon: SquaresFour, end: true },
     ] },
-    { group: 'Fleet', items: [
-      { to: '/admin/vehicles', label: 'Vehicles', icon: Truck },
-      { to: '/admin/drivers', label: 'Drivers', icon: IdentificationCard, count: 'drivers' },
-      { to: '/admin/trips', label: 'Trips & Routes', icon: Path, count: 'trips' },
+    { group: 'Control', items: [
+      { to: '/admin/speed-limits', label: 'Speed limits', icon: Speedometer, count: 'pendingLimits' },
+      { to: '/admin/live', label: 'Live tracking', icon: MapTrifold, count: 'onTrip' },
+      { to: '/admin/audio', label: 'Recordings', icon: Waveform },
+      { to: '/admin/trips', label: 'Trips & routes', icon: Path, count: 'trips' },
     ] },
-    { group: 'Safety', items: [
-      { to: '/admin/audio', label: 'Audio Recordings', icon: Waveform },
-      { to: '/admin/speed-limits', label: 'Speed Limits', icon: Speedometer },
-      { to: '/admin/behavior', label: 'Driving Behavior', icon: Gauge },
-    ] },
-    { group: 'Operations', items: [
-      { to: '/admin/alerts', label: 'Alerts & Notifications', icon: BellRinging, count: 'alerts' },
-      { to: '/admin/reports', label: 'Reports & Analytics', icon: ChartBar },
+    { group: 'Insights', items: [
+      { to: '/admin/behavior', label: 'Driver behavior', icon: Gauge },
+      { to: '/admin/logs', label: 'Activity logs', icon: ClipboardText },
     ] },
   ],
   super: [
@@ -35,6 +30,7 @@ export const NAV = {
     ] },
     { group: 'Fleet setup', items: [
       { to: '/config/vehicles', label: 'Vehicle registry', icon: Truck, count: 'noBox' },
+      { to: '/config/drivers', label: 'Drivers', icon: IdentificationCard, count: 'drivers' },
       { to: '/config/devices', label: 'Black boxes', icon: Cpu, count: 'devices' },
     ] },
     { group: 'Roads', items: [
@@ -68,11 +64,12 @@ function GlobalSearch({ area }) {
     if (area === 'super') return {
       Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.vin}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/config/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
       'Black boxes': db.devices.filter((d) => `${d.serial} ${d.qr.code}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/config/devices/${d.id}`, title: d.serial, sub: d.label, icon: Cpu })),
+      Drivers: db.drivers.filter((d) => `${d.name} ${d.id} ${d.phone}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/config/drivers/${d.id}`, title: d.name, sub: d.id, icon: IdentificationCard })),
       Users: db.users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(s)).slice(0, 3).map((u) => ({ to: '/config/users', title: u.name, sub: u.email, icon: UsersThree })),
     }
+    const driverOf = (v) => db.drivers.find((d) => d.id === v.driverId)?.name || ''
     return {
-      Vehicles: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.make} ${v.model}`.toLowerCase().includes(s)).slice(0, 4).map((v) => ({ to: `/admin/vehicles/${v.id}`, title: v.plate, sub: `${v.make} ${v.model}`, icon: Truck })),
-      Drivers: db.drivers.filter((d) => `${d.name} ${d.id} ${d.phone}`.toLowerCase().includes(s)).slice(0, 4).map((d) => ({ to: `/admin/drivers/${d.id}`, title: d.name, sub: d.id, icon: IdentificationCard })),
+      Trucks: db.vehicles.filter((v) => `${v.plate} ${v.id} ${v.make} ${v.model} ${driverOf(v)}`.toLowerCase().includes(s)).slice(0, 5).map((v) => ({ to: `/admin/live/${v.id}`, title: v.plate, sub: driverOf(v) ? `${driverOf(v)} · ${v.make} ${v.model}` : `${v.make} ${v.model}`, icon: Truck })),
       Trips: db.trips.filter((t) => t.id.toLowerCase().includes(s)).slice(0, 3).map((t) => ({ to: `/admin/trips/${t.id}`, title: t.id, sub: t.status, icon: Path })),
     }
   }, [q, db, area]) // eslint-disable-line
@@ -111,33 +108,32 @@ export default function AdminLayout({ area = 'operator' }) {
   useEffect(() => { setNavOpen(false); window.scrollTo(0, 0) }, [loc.pathname])
 
   const counts = {
-    alerts: db.alerts.filter((a) => a.status === 'new').length,
+    onTrip: db.vehicles.filter((v) => v.status === 'on_trip').length,
+    pendingLimits: db.vehicles.filter((v) => v.speedLimit?.status === 'pending').length + (db.speedRules || []).filter((r) => r.status === 'pending').length,
     drivers: db.drivers.filter((d) => d.identity === 'pending' || d.license === 'pending' || d.license === 'expired').length,
     trips: db.trips.filter((t) => t.status === 'active').length,
     devices: db.devices.filter((d) => d.configState.status === 'pending').length,
     noBox: db.vehicles.filter((v) => !v.deviceId).length,
     invited: db.users.filter((u) => u.status === 'invited').length,
   }
-  const online = db.vehicles.filter((v) => v.device?.online).length
 
   return (
     <div className={`shell ${isSuper ? 'shell-super' : ''} ${navOpen ? 'nav-open' : ''}`} onClick={(e) => navOpen && e.target === e.currentTarget && setNavOpen(false)}>
       <aside className="sidebar" aria-label="Main navigation">
         <div className="sb-brand">
-          <div className="sb-logo">{isSuper ? <ShieldStar size={18} weight="fill" /> : <ShieldCheck size={18} weight="fill" />}</div>
+          <div className="sb-logo">{isSuper ? <ShieldStar size={18} /> : <ShieldCheck size={18} />}</div>
           <div><div className="sb-name">BlackBox</div><div className="sb-sub">{isSuper ? 'Config console' : 'Operator dashboard'}</div></div>
         </div>
-        <div className="sb-fleet"><Buildings size={16} /> <span className="grow">{fleet.name}</span><CaretUpDown size={14} /></div>
         <nav>
           {NAV[area].map((g) => (
-            <div key={g.group}>
-              <div className="sb-group">{g.group}</div>
+            <div key={g.group || 'top'}>
+              {g.group && <div className="sb-group">{g.group}</div>}
               {g.items.map((it) => (
                 <NavLink key={it.to} to={it.to} end={it.end} className={({ isActive }) => `sb-link ${isActive ? 'active' : ''}`}>
                   {({ isActive }) => (<>
-                    <it.icon size={18} weight={isActive ? 'fill' : 'regular'} />
-                    {it.label}
-                    {it.count && counts[it.count] > 0 && <span className={`sb-count ${['trips', 'drivers', 'invited'].includes(it.count) ? 'muted' : ''}`}>{counts[it.count]}</span>}
+                    <it.icon size={18} />
+                    <span className="sb-label">{it.label}</span>
+                    {it.count && counts[it.count] > 0 && <span className={`sb-count ${['trips', 'drivers', 'invited', 'onTrip'].includes(it.count) ? 'muted' : ''}`}>{counts[it.count]}</span>}
                   </>)}
                 </NavLink>
               ))}
@@ -147,8 +143,8 @@ export default function AdminLayout({ area = 'operator' }) {
         <div className="sb-foot">
           <div className="sb-user">
             <Avatar name={me.name} />
-            <div className="grow" style={{ minWidth: 0 }}><div style={{ color: '#fff', fontWeight: 600, fontSize: 12.5 }}>{me.name}</div><div style={{ fontSize: 11 }}>{me.role}</div></div>
-            <button className="icon-btn" aria-label="Sign out" style={{ color: 'var(--n-400)' }}><SignOut size={16} /></button>
+            <div className="grow" style={{ minWidth: 0 }}><div className="sb-user-name">{me.name}</div><div className="sb-user-role">{me.role}</div></div>
+            <button className="icon-btn" aria-label="Sign out"><SignOut size={16} /></button>
           </div>
         </div>
       </aside>
@@ -157,12 +153,12 @@ export default function AdminLayout({ area = 'operator' }) {
           <button className="icon-btn menu-btn" onClick={() => setNavOpen(true)} aria-label="Open navigation"><List size={20} /></button>
           <GlobalSearch area={area} />
           <span className="grow" />
-          {isSuper ? <span className="role-pill hide-sm"><ShieldStar size={14} weight="fill" /> Config console</span> : <>
-          <span className="live-pill hide-sm"><Dot tone="good" pulse /> {online}/{db.vehicles.length} devices online</span>
-          <Link to="/admin/alerts" className="icon-btn" aria-label={`${counts.alerts} new alerts`}>
-            <BellRinging size={19} />
-            {counts.alerts > 0 && <span className="pip">{counts.alerts}</span>}
-          </Link></>}
+          {isSuper && <span className="role-pill hide-sm"><ShieldStar size={14} /> Config console</span>}
+          <button className="tb-company" aria-label={`Company: ${fleet.name}. Switch company`}>
+            <span className="tb-company-ic"><Buildings size={15} /></span>
+            <span className="hide-sm">{fleet.name}</span>
+            <CaretUpDown size={14} className="subtle" />
+          </button>
         </header>
         <main className="content">
           <Outlet />

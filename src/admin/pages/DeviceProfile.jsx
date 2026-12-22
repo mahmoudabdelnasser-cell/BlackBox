@@ -29,7 +29,7 @@ export default function DeviceProfile() {
       <div className="crumbs"><Link to="/config/devices"><CaretLeft size={12} /> Black boxes</Link> / <span className="mono">{d.serial}</span></div>
       <Card pad={false}>
         <div className="profile-h">
-          <div className="ph-icon"><Cpu size={28} weight="duotone" /></div>
+          <div className="ph-icon"><Cpu size={28} /></div>
           <div className="grow col" style={{ gap: 6 }}>
             <div className="row wrap" style={{ gap: 10 }}><h1 className="mono">{d.serial}</h1><Status map={DEVICE_STATUS} value={d.status} />{installed && (d.online ? <Badge tone="good">Online</Badge> : <Badge tone="critical">Offline</Badge>)}</div>
             <span className="muted">{d.label} · firmware {d.firmware} · {v ? <>installed in <Link to={`/config/vehicles/${v.id}`}>{v.plate}</Link></> : 'not installed in a truck'}</span>

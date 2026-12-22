@@ -36,7 +36,7 @@ export default function TripProfile() {
       <div className="crumbs"><Link to="/admin/trips"><CaretLeft size={12} /> Trips & routes</Link> / <span className="mono">{t.id}</span></div>
       <Card pad={false}>
         <div className="profile-h">
-          <div className="ph-icon"><Path size={28} weight="duotone" /></div>
+          <div className="ph-icon"><Path size={28} /></div>
           <div className="grow col" style={{ gap: 6 }}>
             <div className="row wrap" style={{ gap: 10 }}><h1 className="mono" style={{ fontFamily: 'var(--font)' }}>{t.id}</h1><Status map={TRIP_STATUS} value={t.status} /></div>
             <span className="muted">{CITIES[t.from].name} → {t.destinationDefined || t.end ? CITIES[t.to].name : 'no destination set'} · started {fmtDateTime(t.start)} from the driver app</span>
@@ -97,7 +97,7 @@ export default function TripProfile() {
           </Card>
           <Card title="Alerts during trip" icon={BellRinging} pad={false}>
             {alerts.length === 0 ? <Empty title="No alerts" /> : alerts.map((a) => (
-              <Link key={a.id} to="/admin/alerts" className="list-row"><AlertGlyph type={a.type} tone={SEVERITY[a.severity].tone} /><div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{a.label}</b><span className="cell-sub">{fmtTime(a.at)}</span></div></Link>
+              <div key={a.id} className="list-row"><AlertGlyph type={a.type} tone={SEVERITY[a.severity].tone} /><div className="cell-stack grow"><b style={{ fontWeight: 600 }}>{a.label}</b><span className="cell-sub">{fmtTime(a.at)}</span></div></div>
             ))}
           </Card>
         </div>

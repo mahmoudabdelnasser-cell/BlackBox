@@ -95,6 +95,7 @@ export const EVENT_LABEL = {
 }
 export const AUDIT_LABEL = {
   road_added: 'Added road', road_edited: 'Edited road', road_limit_changed: 'Changed road speed limit', road_removed: 'Removed road',
+  speed_rule_added: 'Added group speed limit', speed_rule_changed: 'Changed group speed limit', speed_rule_removed: 'Removed group speed limit',
   speed_limit_set: 'Set speed limit', speed_limit_removed: 'Removed speed limit', speed_limit_cancelled: 'Cancelled speed limit change',
   played: 'Played recording', downloaded: 'Downloaded recording', requested: 'Requested recording from device',
   override_end_trip: 'Ended trip (admin override)', verified_identity: 'Verified identity', rejected_identity: 'Rejected identity',

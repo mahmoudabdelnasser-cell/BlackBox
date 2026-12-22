@@ -8,30 +8,30 @@ import FleetMap from '../ds/FleetMap.jsx'
 import { QrArt } from '../ds/QrArt.jsx'
 import { CITIES, along } from '../data/geo.js'
 import { ROUTES } from '../data/seed.js'
-import { tripProgress, useNow, effectiveLimit, limitSetting, roadLimitAt } from '../data/store.jsx'
+import { tripProgress, useNow, effectiveLimit, limitSetting, vehicleLive, heldByRule } from '../data/store.jsx'
 import { localNum } from './i18n.js'
 
 // ---------- primitives ----------
 export function Btn({ kind = 'primary', xl, icon: Icon, children, ...rest }) {
-  return <button type="button" className={`dbtn ${kind} ${xl ? 'xl' : ''}`} {...rest}>{Icon && <Icon size={xl ? 28 : 24} weight="bold" />}{children}</button>
+  return <button type="button" className={`dbtn ${kind} ${xl ? 'xl' : ''}`} {...rest}>{Icon && <Icon size={xl ? 28 : 24} />}{children}</button>
 }
 export function Head({ title, onBack, right }) {
   return (
     <div className="d-head">
-      {onBack ? <button className="d-back" onClick={onBack} aria-label="Back"><CaretLeft size={26} weight="bold" className="flip" /></button> : <span style={{ width: 48 }} />}
+      {onBack ? <button className="d-back" onClick={onBack} aria-label="Back"><CaretLeft size={26} className="flip" /></button> : <span style={{ width: 48 }} />}
       <h2>{title}</h2>
       {right || <span style={{ width: 48 }} />}
     </div>
   )
 }
-function Pill({ tone, children, icon: Icon }) { return <span className={`dpill tone-${tone}`}>{Icon && <Icon size={17} weight="fill" />}{children}</span> }
+function Pill({ tone, children, icon: Icon }) { return <span className={`dpill tone-${tone}`}>{Icon && <Icon size={17} />}{children}</span> }
 function KVs({ items }) { return <div>{items.filter(Boolean).map(([k, v]) => <div className="dkv" key={k}><span>{k}</span><b>{v}</b></div>)}</div> }
 function StateScreen({ tone = 'critical', icon: Icon = WarningCircle, title, sub, children, actions, extra }) {
   return (
     <>
       <div className="d-body">
         <div className="dcenter-state">
-          <div className={`dicon tone-${tone}`}><Icon size={46} weight="duotone" /></div>
+          <div className={`dicon tone-${tone}`}><Icon size={46} /></div>
           <div className="d-title" style={{ fontSize: 26 }}>{title}</div>
           <div className="d-sub">{sub}</div>
           {extra}
@@ -65,7 +65,7 @@ export function Login(c) {
   return (
     <>
       <div className="d-body" style={{ paddingTop: 28 }}>
-        <div className="dicon" style={{ background: 'linear-gradient(160deg,#3d6ff0,#1c3f9c)', color: '#fff', width: 76, height: 76, borderRadius: 24, margin: 0 }}><Truck size={40} weight="fill" /></div>
+        <div className="dicon" style={{ background: 'linear-gradient(160deg,#3f3f46,#09090b)', color: '#fff', width: 76, height: 76, borderRadius: 24, margin: 0 }}><Truck size={40} /></div>
         <div className="col" style={{ gap: 6 }}><div className="d-title">{c.t('loginTitle')}</div><div className="d-sub">{c.t('loginSub')}</div></div>
         <div className="dfield"><label htmlFor="d-phone">{c.t('phone')}</label><input id="d-phone" className="dinput ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} style={{ fontFamily: 'var(--font)' }} /></div>
         <div className="dfield">
@@ -74,7 +74,7 @@ export function Login(c) {
             <input id="d-pw" className={`dinput ${err ? 'err' : ''}`} type={show ? 'text' : 'password'} value={pw} onChange={(e) => { setPw(e.target.value); setErr(false) }} onKeyDown={(e) => e.key === 'Enter' && submit()} style={{ paddingInlineEnd: 60 }} />
             <button className="d-back" style={{ position: 'absolute', insetInlineEnd: 5, top: 5 }} onClick={() => setShow((s) => !s)} aria-label={show ? c.t('hidePw') : c.t('showPw')}>{show ? <EyeSlash size={24} /> : <Eye size={24} />}</button>
           </div>
-          {err ? <span className="derr" role="alert"><WarningCircle size={18} weight="fill" />{c.t('wrongPw')}</span> : <span className="dhint">{c.t('simNote')}</span>}
+          {err ? <span className="derr" role="alert"><WarningCircle size={18} />{c.t('wrongPw')}</span> : <span className="dhint">{c.t('simNote')}</span>}
         </div>
         <button className="dbtn ghost" style={{ width: 'auto', alignSelf: 'flex-start', padding: 0 }} onClick={() => c.go('forgot')}>{c.t('forgot')}</button>
       </div>
@@ -134,20 +134,20 @@ export function Onboarding(c) {
         </div>
         {step === 1 && (
           <>
-            <div className="dfield"><label htmlFor="o-name">{c.t('fullName')}</label><input id="o-name" className={`dinput ${touched && errs.name ? 'err' : ''}`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />{touched && errs.name && <span className="derr"><WarningCircle size={18} weight="fill" />{errs.name}</span>}</div>
+            <div className="dfield"><label htmlFor="o-name">{c.t('fullName')}</label><input id="o-name" className={`dinput ${touched && errs.name ? 'err' : ''}`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />{touched && errs.name && <span className="derr"><WarningCircle size={18} />{errs.name}</span>}</div>
             <div className="dfield"><label htmlFor="o-ph">{c.t('phone')}</label><input id="o-ph" className="dinput ltr" value={d.phone} readOnly style={{ background: 'var(--n-50)', color: 'var(--text-2)' }} /></div>
             <div className="dfield"><label htmlFor="o-nid">{c.t('nationalId')}</label><input id="o-nid" className={`dinput ltr ${touched && errs.nid ? 'err' : ''}`} inputMode="numeric" maxLength={14} value={f.nid} onChange={(e) => setF({ ...f, nid: e.target.value.replace(/\D/g, '') })} placeholder="29001011234567" style={{ letterSpacing: '.06em' }} />
-              {touched && errs.nid ? <span className="derr"><WarningCircle size={18} weight="fill" />{errs.nid}</span> : <span className="dhint">{c.t('nationalIdHint')}</span>}</div>
+              {touched && errs.nid ? <span className="derr"><WarningCircle size={18} />{errs.nid}</span> : <span className="dhint">{c.t('nationalIdHint')}</span>}</div>
           </>
         )}
         {step === 2 && (
           <>
-            <div className="dbanner tone-info"><Info size={20} weight="fill" style={{ flex: 'none' }} />{c.t('photoTip')}</div>
+            <div className="dbanner tone-info"><Info size={20} style={{ flex: 'none' }} />{c.t('photoTip')}</div>
             {[['front', 'idFront'], ['back', 'idBack']].map(([k, l]) => (
               <div key={k} className="dfield">
                 <label>{c.t(l)}</label>
                 <button className={`uploader ${f[k] ? 'done' : ''}`} onClick={() => setCam(k)} style={touched && errs[k] ? { borderColor: 'var(--critical)' } : undefined}>
-                  {f[k] ? <><CheckCircle size={36} weight="fill" />{c.t('uploaded')} · {c.t('retake')}</> : <><Camera size={36} weight="duotone" />{c.t('takePhoto')}</>}
+                  {f[k] ? <><CheckCircle size={36} />{c.t('uploaded')} · {c.t('retake')}</> : <><Camera size={36} />{c.t('takePhoto')}</>}
                 </button>
               </div>
             ))}
@@ -156,18 +156,18 @@ export function Onboarding(c) {
         {step === 3 && (
           <>
             <div className="dfield"><label htmlFor="o-lic">{c.t('licenseNo')}</label><input id="o-lic" className={`dinput ltr ${touched && errs.lic ? 'err' : ''}`} value={f.lic} onChange={(e) => setF({ ...f, lic: e.target.value })} placeholder="HV-123456" /></div>
-            <div className="dfield"><label htmlFor="o-exp">{c.t('licenseExpiry')}</label><input id="o-exp" type="date" className={`dinput ${touched && errs.exp ? 'err' : ''}`} value={f.exp} onChange={(e) => setF({ ...f, exp: e.target.value })} />{touched && errs.exp && <span className="derr"><WarningCircle size={18} weight="fill" />{errs.exp}</span>}</div>
+            <div className="dfield"><label htmlFor="o-exp">{c.t('licenseExpiry')}</label><input id="o-exp" type="date" className={`dinput ${touched && errs.exp ? 'err' : ''}`} value={f.exp} onChange={(e) => setF({ ...f, exp: e.target.value })} />{touched && errs.exp && <span className="derr"><WarningCircle size={18} />{errs.exp}</span>}</div>
             <div className="dfield"><label>{c.t('licensePhoto')}</label>
               <button className={`uploader ${f.licPhoto ? 'done' : ''}`} onClick={() => setCam('licPhoto')} style={touched && errs.licPhoto ? { borderColor: 'var(--critical)' } : undefined}>
-                {f.licPhoto ? <><CheckCircle size={36} weight="fill" />{c.t('uploaded')}</> : <><Camera size={36} weight="duotone" />{c.t('takePhoto')}</>}
+                {f.licPhoto ? <><CheckCircle size={36} />{c.t('uploaded')}</> : <><Camera size={36} />{c.t('takePhoto')}</>}
               </button>
             </div>
           </>
         )}
         {step === 4 && (
           <>
-            <div className="dcard"><KVs items={[[c.t('fullName'), f.name], [c.t('phone'), <span className="ltr">{d.phone}</span>], [c.t('nationalId'), <span className="ltr">{f.nid}</span>], [c.t('idFront'), <CheckCircle size={22} weight="fill" color="var(--good)" />], [c.t('idBack'), <CheckCircle size={22} weight="fill" color="var(--good)" />], [c.t('licenseNo'), <span className="ltr">{f.lic}</span>], [c.t('licenseExpiry'), f.exp]]} /></div>
-            <div className="dbanner tone-info"><Hourglass size={20} weight="fill" style={{ flex: 'none' }} />{c.t('reviewNote')}</div>
+            <div className="dcard"><KVs items={[[c.t('fullName'), f.name], [c.t('phone'), <span className="ltr">{d.phone}</span>], [c.t('nationalId'), <span className="ltr">{f.nid}</span>], [c.t('idFront'), <CheckCircle size={22} color="var(--good)" />], [c.t('idBack'), <CheckCircle size={22} color="var(--good)" />], [c.t('licenseNo'), <span className="ltr">{f.lic}</span>], [c.t('licenseExpiry'), f.exp]]} /></div>
+            <div className="dbanner tone-info"><Hourglass size={20} style={{ flex: 'none' }} />{c.t('reviewNote')}</div>
           </>
         )}
       </div>
@@ -182,7 +182,7 @@ function CameraSheet({ c, label, onDone, onClose }) {
   return (
     <div className="scanner" style={{ zIndex: 25 }}>
       <div className="cam"><div className="dash" /></div>
-      <div className="scan-top"><button className="d-back" onClick={onClose} aria-label={c.t('cancel')}><CaretLeft size={26} weight="bold" className="flip" /></button><b style={{ fontSize: 18 }}>{label}</b></div>
+      <div className="scan-top"><button className="d-back" onClick={onClose} aria-label={c.t('cancel')}><CaretLeft size={26} className="flip" /></button><b style={{ fontSize: 18 }}>{label}</b></div>
       <div style={{ position: 'absolute', top: '28%', left: 24, right: 24, height: 210, borderRadius: 18, border: '4px solid rgba(255,255,255,.9)', display: 'grid', placeItems: 'center', zIndex: 2 }}>
         <div className="idcard" style={{ width: 250, height: 156, borderRadius: 12, background: 'linear-gradient(135deg,#e6efe9,#f6efe0)', display: 'grid', gridTemplateColumns: '60px 1fr', gap: 12, padding: 14, opacity: snap ? 1 : 0.85, filter: snap ? 'none' : 'blur(.4px)' }}>
           <div style={{ background: '#c9cfd8', borderRadius: 6 }} /><div>{[90, 70, 80, 50, 60].map((w, i) => <div key={i} style={{ height: 8, width: `${w}%`, background: '#b9bfc8', borderRadius: 4, marginBottom: 9 }} />)}</div>
@@ -190,7 +190,7 @@ function CameraSheet({ c, label, onDone, onClose }) {
       </div>
       <div className="scan-msg" style={{ marginTop: 'auto', position: 'absolute', bottom: 150, left: 0, right: 0 }}>{c.t('photoTip')}</div>
       <div className="scan-bottom">
-        {!snap ? <button className="torch" style={{ width: 76, height: 76, background: '#fff', color: '#111' }} onClick={() => setSnap(true)} aria-label={c.t('takePhoto')}><Camera size={34} weight="fill" /></button>
+        {!snap ? <button className="torch" style={{ width: 76, height: 76, background: '#fff', color: '#111' }} onClick={() => setSnap(true)} aria-label={c.t('takePhoto')}><Camera size={34} /></button>
           : <div className="row" style={{ gap: 10 }}><Btn kind="secondary" onClick={() => setSnap(false)}>{c.t('retake')}</Btn><Btn onClick={onDone}>{c.t('ok')}</Btn></div>}
       </div>
     </div>
@@ -217,7 +217,7 @@ export function Rejected(c) {
   const expired = d.license === 'expired'
   return (
     <StateScreen tone="critical" icon={expired ? CarSimple : XCircle} title={expired ? c.t('expiredTitle') : c.t('rejectedTitle')} sub={expired ? c.t('expiredSub') : c.t('rejectedSub')}
-      extra={!expired && d.rejectionReason ? <div className="dbanner tone-critical" style={{ textAlign: 'start' }}><WarningCircle size={22} weight="fill" style={{ flex: 'none' }} /><div><b>{c.t('reason')}:</b> {d.rejectionReason}</div></div> : null}
+      extra={!expired && d.rejectionReason ? <div className="dbanner tone-critical" style={{ textAlign: 'start' }}><WarningCircle size={22} style={{ flex: 'none' }} /><div><b>{c.t('reason')}:</b> {d.rejectionReason}</div></div> : null}
       actions={<><Btn icon={Camera} onClick={() => c.go('onboarding', { step: expired ? 3 : 2 })}>{c.t('fixNow')}</Btn><Btn kind="ghost" icon={Phone} onClick={() => c.go('help')}>{c.t('callSupervisor')}</Btn></>} />
   )
 }
@@ -239,13 +239,13 @@ export function Home(c) {
         </button>
       </div>
       <button className="start-hero" onClick={c.startTrip}>
-        <span className="ring"><QrCode size={54} weight="bold" /></span>
+        <span className="ring"><QrCode size={54} /></span>
         <span className="big">{c.t('startTrip')}</span>
         <span className="small">{c.t('startHint')}</span>
       </button>
       {unread[0] && (
         <button className="trip-li" onClick={() => c.go('notifications')} style={{ background: unread[0].kind === 'warning' ? 'var(--warning-bg)' : '#fff' }}>
-          <span className={`dicon sm tone-${unread[0].kind === 'warning' ? 'warning' : 'info'}`} style={{ margin: 0 }}>{unread[0].kind === 'warning' ? <Warning size={26} weight="fill" /> : <Bell size={26} weight="fill" />}</span>
+          <span className={`dicon sm tone-${unread[0].kind === 'warning' ? 'warning' : 'info'}`} style={{ margin: 0 }}>{unread[0].kind === 'warning' ? <Warning size={26} /> : <Bell size={26} />}</span>
           <div className="col grow" style={{ gap: 2 }}><b>{c.lang === 'ar' ? unread[0].titleAr : unread[0].title}</b><span className="dhint">{c.lang === 'ar' ? unread[0].bodyAr : unread[0].body}</span></div>
         </button>
       )}
@@ -262,7 +262,7 @@ function TripItem({ c, t }) {
   const tone = t.status === 'completed' ? 'good' : t.status === 'active' ? 'info' : t.status === 'cancelled' ? 'neutral' : 'serious'
   return (
     <button className="trip-li" onClick={() => c.go('tripDetail', { tripId: t.id })}>
-      <span className={`dicon sm tone-${tone}`} style={{ margin: 0 }}><Path size={26} weight="duotone" /></span>
+      <span className={`dicon sm tone-${tone}`} style={{ margin: 0 }}><Path size={26} /></span>
       <div className="col grow" style={{ gap: 2, minWidth: 0 }}>
         <b style={{ fontSize: 16.5 }}>{cityName(t.from, c.lang)} {c.lang === 'ar' ? '←' : '→'} {cityName(t.to, c.lang)}</b>
         <span className="dhint"><span className="ltr" style={{ fontFamily: 'var(--font)' }}>{v.plate}</span> · {fmtDay(t.start, c.lang)} · {t.km != null ? `${localNum(c.lang, t.km)} ${c.t('km')}` : c.t('activeL')}</span>
@@ -283,7 +283,7 @@ export function Scanner(c) {
   return (
     <div className="scanner">
       <div className={`cam ${light ? 'lit' : ''}`}><div className="dash" /></div>
-      <div className="scan-top"><button className="d-back" onClick={() => c.home()} aria-label={c.t('back')}><CaretLeft size={26} weight="bold" className="flip" /></button><b style={{ fontSize: 19 }}>{c.t('scanTitle')}</b></div>
+      <div className="scan-top"><button className="d-back" onClick={() => c.home()} aria-label={c.t('back')}><CaretLeft size={26} className="flip" /></button><b style={{ fontSize: 19 }}>{c.t('scanTitle')}</b></div>
       <div className="scan-msg">{c.t('scanSub')}</div>
       <div className={`viewfinder ${found && found.key !== 'unreadable' ? 'found' : ''}`}>
         <span className="c tl" /><span className="c tr" /><span className="c bl" /><span className="c br" />
@@ -295,8 +295,8 @@ export function Scanner(c) {
         ) : <span className="laser" />}
       </div>
       <div className="scan-bottom">
-        <div style={{ textAlign: 'center', fontWeight: 650 }}>{found ? (found.key === 'unreadable' ? c.t('scanning') : <span className="drow" style={{ justifyContent: 'center' }}><CheckCircle size={22} weight="fill" color="#4ade80" /> {c.t('found')}</span>) : c.t('scanning')}</div>
-        <button className="torch" aria-pressed={light} onClick={() => setLight((l) => !l)} aria-label={c.t('light')}><Flashlight size={30} weight={light ? 'fill' : 'regular'} /></button>
+        <div style={{ textAlign: 'center', fontWeight: 650 }}>{found ? (found.key === 'unreadable' ? c.t('scanning') : <span className="drow" style={{ justifyContent: 'center' }}><CheckCircle size={22} color="#4ade80" /> {c.t('found')}</span>) : c.t('scanning')}</div>
+        <button className="torch" aria-pressed={light} onClick={() => setLight((l) => !l)} aria-label={c.t('light')}><Flashlight size={30} /></button>
         {!found && (
           <div className="demo-tray">
             <div className="lbl">{c.t('demoPick')}</div>
@@ -328,14 +328,14 @@ export function Validating(c) {
     <>
       <Head title={c.t('checking')} />
       <div className="d-body">
-        <div className="dicon tone-info" style={{ marginTop: 10 }}><Truck size={46} weight="duotone" /></div>
+        <div className="dicon tone-info" style={{ marginTop: 10 }}><Truck size={46} /></div>
         {c.params.plate && <div style={{ textAlign: 'center', fontSize: 28, fontWeight: 800, direction: 'ltr' }}>{c.params.plate}</div>}
         <div className="vlist" role="status" aria-live="polite">
           {steps.map((s, k) => {
             const state = failAt === k && i >= k ? 'fail' : k < i ? 'done' : ''
             return (
               <div key={s} className={`vitem ${state}`}>
-                <span className="vi">{state === 'done' ? <CheckCircle size={20} weight="fill" /> : state === 'fail' ? <XCircle size={20} weight="fill" /> : k === i ? <CircleNotch size={18} className="spin" /> : null}</span>
+                <span className="vi">{state === 'done' ? <CheckCircle size={20} /> : state === 'fail' ? <XCircle size={20} /> : k === i ? <CircleNotch size={18} className="spin" /> : null}</span>
                 {c.t(s)}
               </div>
             )
@@ -355,7 +355,7 @@ export function Confirm(c) {
       <Head title={c.t('isThisYours')} onBack={c.startTrip} />
       <div className="d-body">
         <div className="dcard" style={{ textAlign: 'center', padding: 22 }}>
-          <div className="dicon tone-info" style={{ width: 72, height: 72, borderRadius: 22 }}><Truck size={40} weight="duotone" /></div>
+          <div className="dicon tone-info" style={{ width: 72, height: 72, borderRadius: 22 }}><Truck size={40} /></div>
           <div style={{ fontSize: 38, fontWeight: 800, letterSpacing: '.03em', marginTop: 12, direction: 'ltr' }}>{v.plate}</div>
           <div className="dhint" style={{ fontSize: 16 }}>{v.make} {v.model}</div>
         </div>
@@ -365,7 +365,7 @@ export function Confirm(c) {
         <div className="dhint drow" style={{ gap: 6 }}><MapPinSimpleArea size={18} /> {c.t('phoneNear', { m: localNum(c.lang, c.params.meters) })}</div>
       </div>
       <div className="d-foot">
-        <Btn xl disabled={busy} onClick={() => { setBusy(true); setTimeout(() => c.confirmStart(v.id), 650) }}>{busy ? <CircleNotch size={28} className="spin" /> : <CheckCircle size={28} weight="fill" />}{c.t('confirmStart')}</Btn>
+        <Btn xl disabled={busy} onClick={() => { setBusy(true); setTimeout(() => c.confirmStart(v.id), 650) }}>{busy ? <CircleNotch size={28} className="spin" /> : <CheckCircle size={28} />}{c.t('confirmStart')}</Btn>
         <Btn kind="secondary" icon={QrCode} onClick={c.startTrip}>{c.t('scanAgain')}</Btn>
       </div>
     </>
@@ -411,13 +411,14 @@ export function Active(c) {
   const route = ROUTES[t.routeKey]
   const p = tripProgress(t, now)
   const pos = along(route.path, p)
-  const lim = effectiveLimit({ ...v, live: { roadLimit: roadLimitAt(t.routeKey, p) } })
+  const live = vehicleLive(v, c.db, now)
+  const lim = effectiveLimit({ ...v, live })
   const near = Object.values(CITIES).reduce((best, city) => { const dd = Math.hypot(city.at[0] - pos.at[0], city.at[1] - pos.at[1]); return !best || dd < best.d ? { city, d: dd } : best }, null)
   return (
     <>
       <div className="d-body">
-        {!c.sim.online && <div className="dbanner tone-warning"><WifiSlash size={22} weight="bold" style={{ flex: 'none' }} />{c.t('offlineBanner')}</div>}
-        {c.params?.reopened && <div className="dbanner tone-info"><Info size={22} weight="fill" style={{ flex: 'none' }} />{c.t('stillRunning')}</div>}
+        {!c.sim.online && <div className="dbanner tone-warning"><WifiSlash size={22} style={{ flex: 'none' }} />{c.t('offlineBanner')}</div>}
+        {c.params?.reopened && <div className="dbanner tone-info"><Info size={22} style={{ flex: 'none' }} />{c.t('stillRunning')}</div>}
         <div className="trip-banner">
           <span className="live"><i />{c.t('tripActive')}</span>
           <div className="plate">{v.plate}</div>
@@ -426,7 +427,7 @@ export function Active(c) {
         {lim && (
           <div className="dlimit" role="status">
             <span className="sign ltr">{localNum(c.lang, lim)}</span>
-            <div><b>{c.t('speedLimitT')}: {localNum(c.lang, lim)} {c.t('kmh')}</b><span>{c.t(limitSetting(v).mode === 'road' ? 'speedRoadSub' : 'speedLimitSub')}</span></div>
+            <div><b>{c.t('speedLimitT')}: {localNum(c.lang, lim)} {c.t('kmh')}</b><span>{c.t(!heldByRule({ ...v, live }) && limitSetting(v)?.mode === 'road' ? 'speedRoadSub' : 'speedLimitSub')}</span></div>
           </div>
         )}
         <div className="stat3">
@@ -479,8 +480,8 @@ export function Summary(c, detail = false) {
         </div>
         <div className="dcard">
           <b style={{ fontSize: 17 }}>{c.t('alertsOnTrip')}</b>
-          {t.events.length === 0 ? <div className="drow" style={{ marginTop: 8, color: 'var(--good-ink)', fontWeight: 600 }}><CheckCircle size={22} weight="fill" /> {c.t('noAlerts')}</div> :
-            t.events.map((e, i) => <div key={i} className="dkv"><span className="drow" style={{ gap: 8 }}><Warning size={20} color="var(--serious-ink)" weight="fill" />{c.evLabel(e.type)}</span><b>{fmtClock(e.at, c.lang)}</b></div>)}
+          {t.events.length === 0 ? <div className="drow" style={{ marginTop: 8, color: 'var(--good-ink)', fontWeight: 600 }}><CheckCircle size={22} /> {c.t('noAlerts')}</div> :
+            t.events.map((e, i) => <div key={i} className="dkv"><span className="drow" style={{ gap: 8 }}><Warning size={20} color="var(--serious-ink)" />{c.evLabel(e.type)}</span><b>{fmtClock(e.at, c.lang)}</b></div>)}
         </div>
       </div>
       {!detail && <div className="d-foot"><Btn onClick={c.home}>{c.t('backHome')}</Btn></div>}
@@ -510,7 +511,7 @@ export function Notifications(c) {
       <div className="d-body">
         {c.myNotifs.length === 0 ? <div className="dcenter-state"><div className="dicon tone-neutral"><Bell size={44} /></div><b>{c.t('noNotif')}</b></div> : c.myNotifs.map((n) => (
           <div key={n.id} className="dcard drow" style={{ alignItems: 'flex-start', borderColor: n.read ? 'var(--n-150)' : 'var(--brand-200)' }}>
-            <span className={`dicon sm tone-${n.kind === 'warning' ? 'warning' : n.kind === 'success' ? 'good' : 'info'}`} style={{ margin: 0 }}>{n.kind === 'warning' ? <Warning size={26} weight="fill" /> : n.kind === 'success' ? <CheckCircle size={26} weight="fill" /> : <Bell size={26} weight="fill" />}</span>
+            <span className={`dicon sm tone-${n.kind === 'warning' ? 'warning' : n.kind === 'success' ? 'good' : 'info'}`} style={{ margin: 0 }}>{n.kind === 'warning' ? <Warning size={26} /> : n.kind === 'success' ? <CheckCircle size={26} /> : <Bell size={26} />}</span>
             <div className="col grow" style={{ gap: 2 }}><b>{c.lang === 'ar' ? n.titleAr : n.title}</b><span style={{ color: 'var(--text-2)' }}>{c.lang === 'ar' ? n.bodyAr : n.body}</span><span className="dhint">{fmtDay(n.at, c.lang)} · {fmtClock(n.at, c.lang)}</span></div>
             {!n.read && <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--brand-500)', flex: 'none', marginTop: 6 }} />}
           </div>
@@ -553,7 +554,7 @@ export function Help(c) {
     <>
       <Head title={c.t('help')} onBack={c.back} />
       <div className="d-body">
-        <a href="tel:+20226147711" className="dbtn primary xl" style={{ textDecoration: 'none' }}><Phone size={28} weight="fill" />{c.t('callNow')}</a>
+        <a href="tel:+20226147711" className="dbtn primary xl" style={{ textDecoration: 'none' }}><Phone size={28} />{c.t('callNow')}</a>
         <div className="dhint" style={{ textAlign: 'center', marginTop: -6 }}>{c.t('callSub')} · <span className="ltr">+20 2 2614 7711</span></div>
         <b style={{ fontSize: 19, marginTop: 6 }}>{c.t('faq')}</b>
         {[1, 2, 3].map((i) => (
@@ -589,7 +590,7 @@ export function Sheets(c) {
   if (c.sheetName === 'end') return (
     <div className="dsheet-bg center" role="dialog" aria-modal="true" aria-label={c.t('endQ')}>
       <div className="dsheet">
-        <div className={`dicon tone-critical`} style={{ width: 72, height: 72 }}><Flag size={38} weight="fill" /></div>
+        <div className={`dicon tone-critical`} style={{ width: 72, height: 72 }}><Flag size={38} /></div>
         <div style={{ fontSize: 23, fontWeight: 750, textAlign: 'center', lineHeight: 1.25 }}>{c.t('endQ')}</div>
         <div className="d-sub" style={{ textAlign: 'center' }}>{c.t('endQSub')}</div>
         <Btn kind="primary" autoFocus onClick={close}>{c.t('continueTrip')}</Btn>
@@ -600,7 +601,7 @@ export function Sheets(c) {
   if (c.sheetName === 'moving') return (
     <div className="dsheet-bg" role="dialog" aria-modal="true" aria-label={c.t('movingTitle')} onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="dsheet"><div className="grab" />
-        <div className="dicon tone-warning" style={{ width: 72, height: 72 }}><Truck size={38} weight="fill" /></div>
+        <div className="dicon tone-warning" style={{ width: 72, height: 72 }}><Truck size={38} /></div>
         <div style={{ fontSize: 23, fontWeight: 750, textAlign: 'center' }}>{c.t('movingTitle')}</div>
         <div className="d-sub" style={{ textAlign: 'center' }}>{c.t('movingSub')}</div>
         <Btn onClick={close}>{c.t('ok')}</Btn>
@@ -610,7 +611,7 @@ export function Sheets(c) {
   if (c.sheetName === 'endFail') return (
     <div className="dsheet-bg" role="alertdialog" aria-modal="true" aria-label={c.t('endFailTitle')}>
       <div className="dsheet"><div className="grab" />
-        <div className="dicon tone-critical" style={{ width: 72, height: 72 }}><WifiSlash size={38} weight="bold" /></div>
+        <div className="dicon tone-critical" style={{ width: 72, height: 72 }}><WifiSlash size={38} /></div>
         <div style={{ fontSize: 23, fontWeight: 750, textAlign: 'center' }}>{c.t('endFailTitle')}</div>
         <div className="d-sub" style={{ textAlign: 'center' }}>{c.t('endFailSub')}</div>
         <Btn icon={ArrowClockwise} onClick={() => c.sheet('end')}>{c.t('tryAgain')}</Btn>
@@ -640,7 +641,7 @@ export function BottomNav(c) {
     <nav className="dnav" aria-label="Main">
       {items.map(([k, Icon, l]) => (
         <button key={k} aria-current={cur === k ? 'page' : undefined} onClick={() => (k === 'home' ? c.home() : c.go(k))}>
-          <Icon size={28} weight={cur === k ? 'fill' : 'regular'} />{c.t(l)}
+          <Icon size={28} />{c.t(l)}
           {k === 'notifications' && unread > 0 && <span className="badge-n">{localNum(c.lang, unread)}</span>}
         </button>
       ))}

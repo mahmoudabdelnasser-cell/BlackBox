@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { buildSeed, ROUTES, ADMINS, SUPER_ADMIN, FLEET, DEVICE_MODELS, defaultConfig, ROAD_SPEED, CITY_SPEED } from './seed.js'
 import { along, CITIES, slicePath } from './geo.js'
 import { buildRoads } from './roads.js'
+import { CARGO_BY_TYPE, ROUTE_ROAD, placeOf, ruleMatches, ruleLabel, isStanding, whereKey, migrateRule } from './speedRules.js'
 
-const KEY = 'bbx-state-v8'
+const KEY = 'bbx-state-v11'
 const Ctx = createContext(null)
 
 function load() {
@@ -12,6 +13,9 @@ function load() {
     if (raw) {
       const d = JSON.parse(raw)
       if (!d.roads) d.roads = buildRoads() // saved before the road network existed
+      if (!d.speedRules) d.speedRules = buildSeed(Date.now()).speedRules // saved before group speed limits existed
+      d.speedRules = d.speedRules.map(migrateRule)
+      for (const v of d.vehicles) if (!v.cargo) v.cargo = CARGO_BY_TYPE[v.type] || 'General goods'
       return d
     }
   } catch { /* ignore */ }
@@ -133,7 +137,7 @@ export function FleetProvider({ children }) {
       mutate((d) => {
         const n = d.vehicles.length + 101
         id = `V-${n}`
-        d.vehicles.push({ ...structuredClone(d.vehicles[6]), ...data, id, status: 'available', driverId: null, tripId: null, safetyScore: null, deviceId: null, diag: null, speedLimit: null, speedLog: [], parkedAt: { city: 'cairo', label: 'Cairo depot – Katameya', at: CITIES.cairo.at } })
+        d.vehicles.push({ ...structuredClone(d.vehicles[6]), ...data, cargo: data.cargo || CARGO_BY_TYPE[data.type] || 'General goods', id, status: 'available', driverId: null, tripId: null, safetyScore: null, deviceId: null, diag: null, speedLimit: null, speedLog: [], parkedAt: { city: 'cairo', label: 'Cairo depot – Katameya', at: CITIES.cairo.at } })
         logAudit(d, me.id, 'added_vehicle', id, 'Vehicle', data.plate)
         if (deviceId) installBox(d, deviceId, id, 'Installed when the truck was added', me.id)
       })
@@ -225,6 +229,51 @@ export function FleetProvider({ children }) {
         v.speedLog.unshift({ at: Date.now(), mode, kmh, by: me.id, event: 'cancelled' })
         v.speedLimit = prev ? { ...prev, status: 'applied', by: null, at: Date.now(), appliedAt: Date.now(), prev: null } : null
         logAudit(d, me.id, 'speed_limit_cancelled', vehicleId, 'Vehicle', `${v.plate}: cancelled ${limitText({ mode, kmh })} before the box applied it`)
+      })
+    },
+    // Same limit on several trucks at once (each keeps its own limit afterwards).
+    bulkSetSpeedLimit(ids, setting) { ids.forEach((id) => this.setSpeedLimit(id, setting)) },
+
+    // ---------- Group limits (rules): one limit for every truck of a type, a cargo, a road or a governorate ----------
+    // A rule never loosens a truck: each truck keeps the strictest of its own limit and every rule that matches it.
+    // where = { type: [], cargo: [], gov: [], road: [], trucks: [] } (all optional). id = the rule being changed, if any.
+    saveSpeedRule({ id: editId, where, kmh }) {
+      const at = Date.now()
+      const clean = Object.fromEntries(Object.entries(where || {}).filter(([, val]) => Array.isArray(val) ? val.length : val))
+      let id
+      mutate((d) => {
+        const old = (editId && d.speedRules.find((r) => r.id === editId)) || d.speedRules.find((r) => whereKey(r.where) === whereKey(clean))
+        // Saving conditions another rule already has replaces that rule, so there is never two of the same.
+        const twin = old && d.speedRules.find((r) => r.id !== old.id && whereKey(r.where) === whereKey(clean))
+        if (twin) d.speedRules = d.speedRules.filter((r) => r.id !== twin.id)
+        id = old?.id || `SR-${Math.max(0, ...d.speedRules.map((r) => Number(r.id.slice(3)) || 0)) + 1}`
+        const rule = { id, where: clean, kmh, status: 'pending', by: me.id, at, appliedAt: null, prevKmh: old ? old.kmh : null }
+        if (old) Object.assign(old, rule); else d.speedRules.unshift(rule)
+        logAudit(d, me.id, old ? 'speed_rule_changed' : 'speed_rule_added', id, 'Speed rule', `${ruleLabel(rule, d.roads, d.vehicles)}: ${old ? `${old.kmh} → ` : ''}${kmh} km/h`)
+      })
+      // The boxes confirm within seconds. Drivers of trucks it holds right now get a notice.
+      setTimeout(() => mutate((d) => {
+        const rule = d.speedRules.find((r) => r.id === id)
+        if (!rule || rule.status !== 'pending' || rule.at !== at) return
+        rule.status = 'active'; rule.appliedAt = Date.now()
+        const label = ruleLabel(rule, d.roads, d.vehicles)
+        const ar = kmh.toLocaleString('ar-EG')
+        for (const v of d.vehicles) {
+          if (!v.driverId) continue
+          const t = v.tripId && d.trips.find((x) => x.id === v.tripId)
+          const place = placeOf(t ? ROUTE_ROAD[t.routeKey] : null, t ? null : v.parkedAt?.city, d.roads)
+          if (!ruleMatches(rule, v, place)) continue
+          d.notifications.unshift({ id: `N${Date.now()}${v.id}`, driverId: v.driverId, kind: 'warning', title: `Speed limit: ${kmh} km/h`, titleAr: `حد السرعة: ${ar} كم/س`, body: `Your company limited ${label} to ${kmh} km/h. ${v.plate} will not go faster${isStanding(rule) ? ' there' : ''}.`, bodyAr: `حددت شركتك السرعة القصوى بـ ${ar} كم/س. لن تتجاوزها الشاحنة ${v.plate}.`, at: Date.now(), read: false })
+        }
+      }), 2500)
+      return id
+    },
+    removeSpeedRule(id) {
+      mutate((d) => {
+        const rule = d.speedRules.find((r) => r.id === id)
+        if (!rule) return
+        d.speedRules = d.speedRules.filter((r) => r.id !== id)
+        logAudit(d, me.id, 'speed_rule_removed', id, 'Speed rule', `${ruleLabel(rule, d.roads, d.vehicles)}: ${rule.kmh} km/h removed`)
       })
     },
     listenLive(vehicleId, reason) { mutate((d) => logAudit(d, me.id, 'listened_live', vehicleId, 'Live audio', reason)) },
@@ -322,8 +371,24 @@ export function roadLimitAt(routeKey, p) { return p < 0.06 || p > 0.94 ? CITY_SP
 // The speed in km/h the truck cannot exceed right now. A road-speed truck that is parked has no number yet.
 export function effectiveLimit(v) {
   const st = limitSetting(v)
-  if (!st) return null
-  return st.mode === 'road' ? v.live?.roadLimit ?? null : st.kmh
+  const own = !st ? null : st.mode === 'road' ? v.live?.roadLimit ?? null : st.kmh
+  const group = v.live?.rule?.kmh ?? null
+  return own == null ? group : group == null ? own : Math.min(own, group)
+}
+// True when a group limit, not the truck's own setting, decides its speed right now.
+export function heldByRule(v) {
+  const r = v.live?.rule
+  if (!r) return false
+  const st = limitSetting(v)
+  const own = !st ? null : st.mode === 'road' ? v.live?.roadLimit ?? null : st.kmh
+  return own == null || r.kmh < own
+}
+// The strictest active group limit for a truck at a place. Only boxes wired to the engine can be held.
+export function ruleFor(v, db, place) {
+  if (!v.device?.speedLimiter && !(db.devices || []).find((d) => d.id === v.deviceId)?.speedLimiter) return null
+  let best = null
+  for (const r of db.speedRules || []) if (r.status === 'active' && ruleMatches(r, v, place) && (!best || r.kmh < best.kmh)) best = r
+  return best && { id: best.id, kmh: best.kmh, standing: isStanding(best), label: ruleLabel(best, db.roads, db.vehicles) }
 }
 export const SPEED_MIN = 30
 export const SPEED_MAX = 120
@@ -350,15 +415,25 @@ export function vehicleLive(v, db, now) {
     const idle = v.id === 'V-106'
     const wobble = Math.sin(now / 9000 + v.id.charCodeAt(4)) * 9
     const roadLimit = roadLimitAt(t.routeKey, p)
+    const place = placeOf(ROUTE_ROAD[t.routeKey], nearestCity(at)?.key, db.roads)
+    const rule = ruleFor(v, db, place)
     const st = limitSetting(v)
-    const lim = !st ? null : st.mode === 'road' ? roadLimit : st.kmh
-    const raw = Math.round(71 + wobble)
+    const own = !st ? null : st.mode === 'road' ? roadLimit : st.kmh
+    const lim = own == null ? rule?.kmh ?? null : rule ? Math.min(own, rule.kmh) : own
+    // each driver has a habit: some keep under the posted limit, a few run over it
+    const habit = ((v.id.charCodeAt(4) * 7 + v.id.charCodeAt(3)) % 22) - 9
+    // now and then a driver pushes harder for a minute or two, so different trucks go over the limit over time
+    const burst = Math.max(0, Math.sin(now / 45000 + v.id.charCodeAt(4) * 1.7) - 0.45) * 28
+    // demo: drivers with no limit mostly run a little over the road's limit, so Speeding now always has trucks to show
+    const raw = Math.max(20, Math.round(roadLimit + 3 + Math.max(habit, 0) * 0.6 + wobble * 0.4 + burst))
     // a limited truck stays just under its limit
     const speed = idle ? 0 : lim ? Math.min(raw, lim - 1 + Math.round(Math.sin(now / 5000))) : raw
-    return { at, heading, motion: idle ? 'idle' : 'moving', speed, roadLimit, progress: p, trip: t, route, travelled: slicePath(route.path, p), km: Math.round(route.km * p) }
+    return { at, heading, motion: idle ? 'idle' : 'moving', speed, roadLimit, rule, place, progress: p, trip: t, route, travelled: slicePath(route.path, p), km: Math.round(route.km * p) }
   }
-  if (!v.device?.online) return { at: v.parkedAt?.at, heading: 0, motion: 'offline', speed: null }
-  return { at: v.parkedAt?.at, heading: 0, motion: 'stopped', speed: 0 }
+  const place = placeOf(null, v.parkedAt?.city, db.roads)
+  const rule = ruleFor(v, db, place)
+  if (!v.device?.online) return { at: v.parkedAt?.at, heading: 0, motion: 'offline', speed: null, rule, place }
+  return { at: v.parkedAt?.at, heading: 0, motion: 'stopped', speed: 0, rule, place }
 }
 
 export function placeName(cityKey) { return CITIES[cityKey]?.name ?? cityKey }

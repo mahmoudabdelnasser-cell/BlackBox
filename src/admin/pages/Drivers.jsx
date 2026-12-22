@@ -40,7 +40,7 @@ export default function Drivers() {
         <div style={{ padding: '0 12px' }}>
           <Tabs value={view} onChange={setView} tabs={[{ id: 'all', label: 'All drivers', count: db.drivers.length }, { id: 'review', label: 'Needs review', count: queue.length }]} />
         </div>
-        <DataTable rows={rows} columns={cols} onRowClick={(d) => nav(`/admin/drivers/${d.id}${view === 'review' ? '?tab=verification' : ''}`)} selectable pageSize={10}
+        <DataTable rows={rows} columns={cols} onRowClick={(d) => nav(`/config/drivers/${d.id}${view === 'review' ? '?tab=verification' : ''}`)} selectable pageSize={10}
           toolbar={
             <div className="table-toolbar">
               <Search value={q} onChange={setQ} placeholder="Name, driver ID or phone" width={280} />
@@ -53,7 +53,7 @@ export default function Drivers() {
           empty={<Empty icon={IdentificationCard} title={view === 'review' ? 'Nothing to review' : 'No drivers found'}>{view === 'review' ? 'All submitted documents have been checked.' : 'Try another search.'}</Empty>}
         />
       </Card>
-      <InviteDriver open={inviting} onClose={() => setInviting(false)} onSend={(name, phone) => { const id = actions.inviteDriver(name, phone); setInviting(false); toast('Invitation sent', `${name} will get an SMS with their username and a temporary password.`); setTimeout(() => nav(`/admin/drivers/${id}`), 50) }} />
+      <InviteDriver open={inviting} onClose={() => setInviting(false)} onSend={(name, phone) => { const id = actions.inviteDriver(name, phone); setInviting(false); toast('Invitation sent', `${name} will get an SMS with their username and a temporary password.`); setTimeout(() => nav(`/config/drivers/${id}`), 50) }} />
     </>
   )
 }

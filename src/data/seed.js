@@ -3,6 +3,7 @@
 // so a trip started in the driver app shows up in the admin dashboard.
 
 import { ROADS, CITIES, pathKm } from './geo.js'
+import { CARGO_BY_TYPE } from './speedRules.js'
 
 const MIN = 60 * 1000
 const HOUR = 60 * MIN
@@ -45,7 +46,7 @@ export const CITY_SPEED = 60
 export const DEVICE_MODELS = {
   'BX-700': { label: 'BX-700 Pro', audio: 'continuous', remoteAudio: true, canbus: true, fuel: true, temp: true, collision: true, backupBattery: true, speedLimiter: true },
   'BX-500': { label: 'BX-500', audio: 'event', remoteAudio: false, canbus: true, fuel: false, temp: true, collision: true, backupBattery: true, speedLimiter: true },
-  'BX-300': { label: 'BX-300 Lite', audio: 'event', remoteAudio: false, canbus: false, fuel: false, temp: false, collision: false, backupBattery: false, speedLimiter: false },
+  'BX-300': { label: 'BX-300 Lite', audio: 'event', remoteAudio: false, canbus: false, fuel: false, temp: false, collision: false, backupBattery: false, speedLimiter: true },
 }
 
 export function defaultConfig(model) {
@@ -66,14 +67,14 @@ const V = [
   ['V-104', 'BHS 2214', 'Scania', 'R500', 'Flatbed', 2020, 'BX-500', 'on_trip', 'obour-ismailia'],
   ['V-105', 'NKF 7781', 'DAF', 'XF 480', 'Refrigerated', 2022, 'BX-700', 'on_trip', 'portsaid-ismailia'],
   ['V-106', 'JLA 3306', 'Mercedes-Benz', 'Axor 2540', 'Box truck', 2018, 'BX-300', 'on_trip', 'cairo-tanta'],
-  ['V-107', 'WDR 6142', 'Iveco', 'S-Way 480', 'Tractor unit', 2024, 'BX-700', 'available', null],
+  ['V-107', 'WDR 6142', 'Iveco', 'S-Way 480', 'Tractor unit', 2024, 'BX-700', 'on_trip', 'cairo-obour'],
   ['V-108', 'HMT 8820', 'Volvo', 'FMX 460', 'Tipper', 2021, 'BX-500', 'available', null],
   ['V-109', 'ZQR 1153', 'MAN', 'TGS 33.400', 'Tipper', 2019, 'BX-300', 'available', null],
   ['V-110', 'KBL 9047', 'Scania', 'G410', 'Tanker', 2020, 'BX-500', 'out_of_service', null],
-  ['V-111', 'PSL 4415', 'Mercedes-Benz', 'Actros 1845', 'Refrigerated', 2023, 'BX-700', 'available', null],
+  ['V-111', 'PSL 4415', 'Mercedes-Benz', 'Actros 1845', 'Refrigerated', 2023, 'BX-700', 'on_trip', 'alex-cairo'],
   ['V-112', 'GNE 2671', 'DAF', 'CF 450', 'Flatbed', 2019, 'BX-300', 'inactive', null],
   ['V-113', 'AYM 3398', 'Volvo', 'FH 500', 'Tractor unit', 2022, 'BX-700', 'available', null],
-  ['V-114', 'DFC 7702', 'Iveco', 'Trakker 410', 'Tipper', 2018, 'BX-500', 'available', null],
+  ['V-114', 'DFC 7702', 'Iveco', 'Trakker 410', 'Tipper', 2018, 'BX-500', 'on_trip', 'suez-sokhna'],
 ]
 
 const parkedAt = {
@@ -97,6 +98,9 @@ const DRIVERS_RAW = [
   ['DRV-2046', 'Mostafa Galal Hamed', 'مصطفى جلال حامد', '+20 109 214 6603', 'verified', 'valid', 'active', 188],
   ['DRV-2047', 'Sherif Ashraf Lotfy', 'شريف أشرف لطفي', '+20 115 678 3390', 'verified', 'valid', 'active', 640],
   ['DRV-2048', 'Walid Samir Abdallah', 'وليد سمير عبدالله', '+20 127 330 1185', 'verified', 'valid', 'verified', 29],
+  ['DRV-2055', 'Khaled Mounir Saleh', 'خالد منير صالح', '+20 106 214 7783', 'verified', 'valid', 'active', 33],
+  ['DRV-2056', 'Basem Adel Gaber', 'باسم عادل جابر', '+20 112 905 3361', 'verified', 'valid', 'active', 41],
+  ['DRV-2057', 'Fady Nabil Habib', 'فادي نبيل حبيب', '+20 101 338 6604', 'verified', 'valid', 'active', 27],
   ['DRV-2049', 'Islam Magdy Farouk', 'إسلام مجدي فاروق', '+20 100 917 5524', 'verified', 'expired', 'pending_verification', -14],
   ['DRV-2050', 'Ayman Reda Shawky', 'أيمن رضا شوقي', '+20 111 205 7736', 'pending', 'pending', 'pending_verification', 380],
   ['DRV-2051', 'Omar Hesham Zaki', 'عمر هشام زكي', '+20 128 446 0091', 'rejected', 'pending', 'pending_verification', 250],
@@ -165,14 +169,14 @@ export function buildSeed(now = Date.now()) {
   })
 
   // ---------- Vehicles ----------
-  const activeDrivers = ['DRV-2047', 'DRV-2042', 'DRV-2043', 'DRV-2044', 'DRV-2045', 'DRV-2046']
+  const activeDrivers = ['DRV-2047', 'DRV-2042', 'DRV-2043', 'DRV-2044', 'DRV-2045', 'DRV-2046', 'DRV-2055', 'DRV-2057', 'DRV-2056']
   V.forEach(([id, plate, make, model, type, year, devModel, status, route], i) => {
     const caps = DEVICE_MODELS[devModel]
     const serial = `BBX-${devModel.slice(3)}-${(24017 + i * 113).toString()}`
     const parked = parkedAt[id]
     const deviceOnline = !['V-112', 'V-109'].includes(id)
     vehicles.push({
-      id, plate, make, model, type, year,
+      id, plate, make, model, type, year, cargo: CARGO_BY_TYPE[type] || 'General goods',
       vin: `WDB${(9634031 + i * 7717).toString()}L${(447180 + i * 917).toString()}`.slice(0, 17),
       registrationExpiry: now + between(40, 500) * DAY,
       registrationNo: `REG-CAI-${(77012 + i * 431).toString()}`,
@@ -224,14 +228,19 @@ export function buildSeed(now = Date.now()) {
     dv.history.push({ at: dv.installedAt, action: 'installed', vehicleId: id, by: 'ADM-03', note: `Installed by ${dv.installedBy}` })
   })
 
-  // Speed limits forced by operators. The box enforces a limit through the engine (CAN bus), so BX-300 trucks cannot have one.
+  // Speed limits forced by operators. Every black box can cap the engine, so every truck can have one.
   // A limit is a fixed speed or 'road' (follow each road's posted limit).
-  const limits = [['V-101', 'fixed', 80, 'ADM-01', 3 * DAY], ['V-103', 'road', null, 'ADM-02', 2 * DAY], ['V-105', 'fixed', 70, 'ADM-02', 26 * HOUR], ['V-110', 'fixed', 60, 'ADM-03', 6 * DAY], ['V-113', 'road', null, 'ADM-01', 12 * DAY]]
+  const limits = [['V-101', 'fixed', 80, 'ADM-01', 40 * MIN], ['V-103', 'road', null, 'ADM-02', 2 * DAY], ['V-105', 'fixed', 70, 'ADM-02', 3 * HOUR], ['V-110', 'fixed', 60, 'ADM-03', 6 * DAY], ['V-113', 'road', null, 'ADM-01', 12 * DAY]]
   limits.forEach(([vid, mode, kmh, by, ageMs]) => {
     const v = vehicles.find((x) => x.id === vid)
     v.speedLimit = { mode, kmh, status: 'applied', by, at: now - ageMs, appliedAt: now - ageMs + 4000, prev: null }
     v.speedLog = [{ at: now - ageMs + 4000, mode, kmh, by: null, event: 'applied' }, { at: now - ageMs, mode, kmh, by, event: 'sent' }]
   })
+  // Group limits: every petrol truck is held to 70, and every truck on the Port Said–Ismailia Road to 60.
+  const speedRules = [
+    { id: 'SR-1', where: { cargo: ['Petroleum'] }, kmh: 70, status: 'active', by: 'ADM-02', at: now - 5 * DAY, appliedAt: now - 5 * DAY + 4000 },
+    { id: 'SR-2', where: { road: ['EG-12-S1'] }, kmh: 60, status: 'active', by: 'ADM-01', at: now - 30 * HOUR, appliedAt: now - 30 * HOUR + 4000 },
+  ]
   // V-110 was first held at 70, then tightened to 60.
   vehicles.find((x) => x.id === 'V-110').speedLog.push({ at: now - 20 * DAY + 3000, mode: 'fixed', kmh: 70, by: null, event: 'applied' }, { at: now - 20 * DAY, mode: 'fixed', kmh: 70, by: 'ADM-03', event: 'sent' })
 
@@ -267,7 +276,7 @@ export function buildSeed(now = Date.now()) {
     const route = ROUTES[routeKey]
     const driverId = activeDrivers[i]
     const planned = (route.km / 62) * HOUR
-    const elapsedFrac = [0.42, 0.63, 0.28, 0.51, 0.74, 0.18][i]
+    const elapsedFrac = [0.42, 0.63, 0.28, 0.51, 0.74, 0.18, 0.36, 0.57, 0.22][i]
     const start = now - planned * elapsedFrac
     const trip = {
       id: `TRP-26${(1180 + i).toString()}`,
@@ -415,6 +424,13 @@ export function buildSeed(now = Date.now()) {
     ['ADM-02', 'played', 'REC-55118', 'Audio recording', 'Routine safety audit', 3 * 24 * 60],
   ]
   AUD.forEach(([who, action, target, kind, reason, minAgo], i) => audit.push({ id: `AUD-${9800 - i}`, who, action, target, kind, reason, at: now - minAgo * MIN, ip: `10.20.4.${30 + i}` }))
+  // Speed limits and group rules set above are in the log too.
+  limits.forEach(([vid, mode, kmh, by, ageMs], i) => {
+    const v = vehicles.find((x) => x.id === vid)
+    audit.push({ id: `AUD-SL${i}`, who: by, action: 'speed_limit_set', target: vid, kind: 'Vehicle', reason: `${v.plate}: ${mode === 'road' ? 'Road speed' : `${kmh} km/h`}`, at: now - ageMs, ip: `10.20.4.${60 + i}` })
+  })
+  speedRules.forEach((r, i) => audit.push({ id: `AUD-SR${i}`, who: r.by, action: 'speed_rule_added', target: r.id, kind: 'Speed rule', reason: `${r.where.cargo ? 'Petroleum cargo' : 'All trucks on Port Said–Ismailia Road'} at ${r.kmh} km/h`, at: r.at, ip: `10.20.4.${70 + i}` }))
+  audit.sort((a, b) => b.at - a.at)
 
   // ---------- Driver notifications (for DRV-2041) ----------
   notifications.push(
@@ -423,7 +439,7 @@ export function buildSeed(now = Date.now()) {
     { id: 'N3', driverId: 'DRV-2041', kind: 'success', title: 'Driving license approved', titleAr: 'تم قبول رخصة القيادة', body: 'You can start trips.', bodyAr: 'يمكنك بدء الرحلات.', at: now - 40 * DAY, read: true },
   )
 
-  return { vehicles, drivers, trips, alerts, recordings, audit, devices, users, notifications, generatedAt: now }
+  return { vehicles, drivers, trips, alerts, recordings, audit, devices, users, notifications, speedRules, generatedAt: now }
 }
 
 function locLabel(v, vid) {

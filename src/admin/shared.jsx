@@ -12,6 +12,9 @@ import { MOTION, VEHICLE_STATUS, ago, fmtDur, fmtSec, fmtDateTime, num } from '.
 
 // Links stay inside the console in use: /admin (operator) or /super (Config).
 export function useBase() { return useLocation().pathname.startsWith('/config') ? '/config' : '/admin' }
+// Trucks and drivers are managed in Config. The operator opens a truck in Live tracking (map, recordings, trips).
+export const truckPath = (base, id, tab) => (base === '/config' ? `/config/vehicles/${id}` : `/admin/live/${id}`) + (tab && base !== '/config' ? `?tab=${tab}` : '')
+export const driverPath = (base, id) => (base === '/config' ? `/config/drivers/${id}` : null)
 
 export function VehicleCell({ v, sub }) {
   const base = useBase()
@@ -21,20 +24,23 @@ export function VehicleCell({ v, sub }) {
   return (
     <span className="cell-person">
       <span className="avatar sq" style={{ width: 30, height: 30 }}><Truck size={15} /></span>
-      <span className="cell-stack"><Link to={`${base}/vehicles/${v.id}`} onClick={stop} className="cell-main" style={{ color: 'inherit' }}>{v.plate}</Link><span className="cell-sub">{sub ?? `${v.make} ${v.model}`}</span></span>
+      <span className="cell-stack"><Link to={truckPath(base, v.id)} onClick={stop} className="cell-main" style={{ color: 'inherit' }}>{v.plate}</Link><span className="cell-sub">{sub ?? `${v.make} ${v.model}`}</span></span>
     </span>
   )
 }
 
 export function DriverCell({ d, sub, plain }) {
+  const to = driverPath(useBase(), d?.id)
   if (!d) return <span className="subtle">—</span>
   const stop = (e) => e.stopPropagation()
-  const name = plain ? <span className="cell-main">{d.name}</span> : <Link to={`/admin/drivers/${d.id}`} onClick={stop} className="cell-main" style={{ color: 'inherit' }}>{d.name}</Link>
+  const name = plain || !to ? <span className="cell-main">{d.name}</span> : <Link to={to} onClick={stop} className="cell-main" style={{ color: 'inherit' }}>{d.name}</Link>
   return <span className="cell-person"><Avatar name={d.name} /><span className="cell-stack">{name}<span className="cell-sub">{sub ?? d.id}</span></span></span>
 }
 
 export function TripLink({ id }) {
+  const base = useBase()
   if (!id) return <span className="subtle">—</span>
+  if (base === '/config') return <span className="mono" style={{ fontWeight: 600 }}>{id}</span>
   return <Link to={`/admin/trips/${id}`} onClick={(e) => e.stopPropagation()} className="mono" style={{ fontWeight: 600 }}>{id}</Link>
 }
 
@@ -51,7 +57,7 @@ export const ALERT_ICON = {
 }
 export function AlertGlyph({ type, tone = 'neutral', size = 32 }) {
   const Icon = ALERT_ICON[type] || Warning
-  return <span className={`ic-box tone-${tone}`} style={{ width: size, height: size }}><Icon size={size * 0.5} weight="duotone" /></span>
+  return <span className={`ic-box tone-${tone}`} style={{ width: size, height: size }}><Icon size={size * 0.5} /></span>
 }
 
 export function useLookups() {
@@ -102,7 +108,7 @@ export function VehicleQuick({ v, onClose }) {
           ['Location', v.parkedAt?.label || (t ? `${Math.round(v.live.progress * 100)}% along route` : '—')],
         ]} />
         <div className="row" style={{ marginTop: 4 }}>
-          <Link to={`/admin/vehicles/${v.id}`} className="btn btn-primary btn-sm" style={{ textDecoration: 'none' }}>Open profile</Link>
+          <Link to={`/admin/live/${v.id}`} className="btn btn-primary btn-sm" style={{ textDecoration: 'none' }}>Open truck</Link>
           {t && <Link to={`/admin/trips/${t.id}`} className="btn btn-secondary btn-sm" style={{ textDecoration: 'none' }}>Trip details</Link>}
         </div>
       </div>
@@ -140,7 +146,7 @@ export function AudioPlayer({ rec, compact }) {
       <div className="player" style={!available ? { opacity: 0.6 } : undefined}>
         <button className="play-btn" disabled={!available} aria-label={playing ? 'Pause' : 'Play'}
           onClick={() => { if (!unlocked) { actions.recordingAction(rec.id, 'played', ''); setUnlocked(true) } setPlaying((p) => !p) }}>
-          {playing ? <Pause size={16} weight="fill" /> : <Play size={16} weight="fill" />}
+          {playing ? <Pause size={16} /> : <Play size={16} />}
         </button>
         <div className="wave" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPos(Math.round(((e.clientX - r.left) / r.width) * rec.durationS)) }}>
           {bars.map((h, i) => <i key={i} className={i / bars.length < pos / rec.durationS ? 'on' : ''} style={{ height: `${h * 100}%` }} />)}
@@ -218,7 +224,7 @@ export function LiveListen({ v }) {
     <div className="card" style={{ padding: 16 }}>
       <div className="row between wrap" style={{ gap: 12 }}>
         <div className="row" style={{ gap: 12 }}>
-          <span className={`ic-box tone-${phase === 'live' ? 'critical' : why ? 'neutral' : 'info'}`} style={{ width: 40, height: 40 }}><Headphones size={20} weight="duotone" /></span>
+          <span className={`ic-box tone-${phase === 'live' ? 'critical' : why ? 'neutral' : 'info'}`} style={{ width: 40, height: 40 }}><Headphones size={20} /></span>
           <div className="cell-stack">
             <b style={{ fontSize: 15 }}>Live cabin audio {phase === 'live' && <Badge tone="critical">Live {fmtSec(secs)}</Badge>}</b>
             <span className="cell-sub">{phase === 'live' ? `Streaming from ${d.serial}. The session ends automatically after 5 minutes.` : phase === 'connecting' ? `Opening an audio channel to ${d.serial}…` : why || `Listen to the cabin in real time through ${d.serial}. Your access is logged.`}</span>

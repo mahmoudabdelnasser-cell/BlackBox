@@ -63,7 +63,7 @@ export default function Users() {
           <tbody>
             {PERMS.map(([p, r]) => r === null
               ? <tr key={p}><td colSpan={6} className="label" style={{ background: 'var(--n-50)' }}>{p}</td></tr>
-              : <tr key={p}><td>{p}</td>{r.map((x, i) => <td key={i} style={{ textAlign: 'center' }}>{x ? <Check size={16} weight="bold" color="var(--good-ink)" aria-label="Allowed" /> : <Minus size={16} color="var(--n-300)" aria-label="Not allowed" />}</td>)}</tr>)}
+              : <tr key={p}><td>{p}</td>{r.map((x, i) => <td key={i} style={{ textAlign: 'center' }}>{x ? <Check size={16} color="var(--good-ink)" aria-label="Allowed" /> : <Minus size={16} color="var(--n-300)" aria-label="Not allowed" />}</td>)}</tr>)}
           </tbody>
         </table></div>
       </Card>

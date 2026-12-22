@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { IconContext } from '@phosphor-icons/react'
 import '@fontsource-variable/inter'
 import '@fontsource/cairo/400.css'
 import '@fontsource/cairo/600.css'
@@ -14,6 +15,8 @@ import { ToastProvider } from './ds/index.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    {/* Every icon is a Phosphor outline icon */}
+    <IconContext.Provider value={{ weight: "regular" }}>
     <BrowserRouter>
       <FleetProvider>
         <ToastProvider>
@@ -21,5 +24,6 @@ createRoot(document.getElementById('root')).render(
         </ToastProvider>
       </FleetProvider>
     </BrowserRouter>
+    </IconContext.Provider>
   </StrictMode>,
 )
