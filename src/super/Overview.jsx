@@ -39,8 +39,8 @@ export default function Overview() {
         <KPI label="Console users" value={db.users.filter((u) => u.status !== 'disabled').length} icon={UsersThree} tone="info" sub={`${invited.length} invitation pending`} onClick={() => nav('/config/users')} />
       </div>
       <div className="g-side">
-        <Card title="Needs setup" sub={`${todo.length} items`} pad={false}>
-          {todo.length === 0 ? <Empty title="Everything is set up" /> : todo.map((t) => (
+        <Card title="Needs setup" sub={todo.length > 6 ? `First 6 of ${todo.length} items` : `${todo.length} items`} pad={false}>
+          {todo.length === 0 ? <Empty title="Everything is set up" /> : todo.slice(0, 6).map((t) => (
             <Link key={t.key} to={t.to} className="list-row" style={{ textDecoration: 'none', color: 'inherit' }}>
               <span className={`ic-box tone-${t.tone}`}><t.icon size={16} /></span>
               <span className="cell-stack grow"><span className="cell-main">{t.title}</span><span className="cell-sub">{t.sub}</span></span>

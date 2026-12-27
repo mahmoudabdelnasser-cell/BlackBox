@@ -1,11 +1,15 @@
 // Group speed limits ("rules"): one limit for every truck that matches a set of conditions.
-//   where = { type: [], cargo: [], gov: [], road: [], trucks: [] } – every list is optional.
+//   where = { type: [], cargo: [], gov: [], road: [], trucks: [], stretch: {road, from, to} } – every part is optional.
+//   stretch: a stretch of one road drawn on the map (Operator v2), from/to as fractions along that road.
+//     ways: 'fwd' | 'back' | 'both' (which direction of the road), lane: 'main' | 'service' (main road or service road).
+//     Drawn on real roads it also keeps a, b ([lng, lat] as clicked), draw ('ab' | 'ba' | 'both'), name, toward and geo paths.
 //   A truck matches when it matches one value of every list that is set (any of the values, all of the lists).
 //   e.g. { type: ['Tanker'], road: ['EG-14-S1'] } → tankers while they drive on the Cairo–Suez Road.
 //   An empty `where` is the whole fleet.
 // A truck always keeps the strictest of its own limit and every rule that matches it,
 // so a rule can tighten but never loosen a truck. Road and governorate conditions follow the truck as it moves.
 
+import { stretchLabel } from './geo.js'
 // What each truck type usually carries. Tankers carry fuel, so "petrol trucks" are the Petroleum cargo group.
 export const CARGO_BY_TYPE = {
   Tanker: 'Petroleum', Refrigerated: 'Chilled food', Tipper: 'Construction materials',
@@ -54,11 +58,21 @@ export function ruleMatches(rule, v, place) {
   if (road.length && !road.some((r) => place?.roads?.includes(r))) return false
   if (gov.length && !gov.includes(place?.gov)) return false
   if (trucks.length && !trucks.includes(v.id)) return false
+  // a stretch drawn on the map: only while the truck is between its two points
+  const st = w.stretch
+  if (st) {
+    const o = place?.onRoad
+    if (!(o?.road === st.road && o.t >= st.from && o.t <= st.to)) return false
+    // one direction only: 'fwd' runs the road's own way, 'back' the other way
+    if ((st.ways === 'fwd' && o.back) || (st.ways === 'back' && !o.back)) return false
+    // a service-road limit: the simulated trucks all drive the main road (a real box knows from its GPS)
+    if (st.lane === 'service') return false
+  }
   return true
 }
 
 // Road and governorate rules only hold a truck while it is there.
-export const isStanding = (rule) => !!(list(rule.where?.road).length || list(rule.where?.gov).length)
+export const isStanding = (rule) => !!(list(rule.where?.road).length || list(rule.where?.gov).length || rule.where?.stretch)
 
 // "A", "A or B", "3 roads"
 const some = (names, noun) => names.length <= 2 ? names.join(' or ') : `${names.length} ${noun}`
@@ -73,6 +87,7 @@ export function ruleLabel(rule, roads, vehicles) {
   if (type.length) who.push(`${some(type, 'truck types')}${type.length <= 2 ? ' trucks' : ''}`)
   if (cargo.length) who.push(`${some(cargo, 'cargos')}${cargo.length <= 2 ? ' cargo' : ''}`)
   const where = []
+  if (w.stretch) where.push(`on ${stretchLabel(w.stretch)}`)
   if (road.length) where.push(`on ${some(road.map(name), 'roads')}`)
   if (gov.length) where.push(`in ${some(gov.map(name), 'governorates')}`)
   const head = who.length ? who.join(' · ') : 'All trucks'
@@ -80,13 +95,14 @@ export function ruleLabel(rule, roads, vehicles) {
 }
 
 // The same conditions make the same rule: saving again changes its speed instead of adding a second one.
-export const whereKey = (w = {}) => JSON.stringify(['type', 'cargo', 'road', 'gov', 'trucks'].map((k) => [...list(w[k])].sort()))
+export const whereKey = (w = {}) => JSON.stringify([...['type', 'cargo', 'road', 'gov', 'trucks'].map((k) => [...list(w[k])].sort()),
+  w.stretch ? [w.stretch.road, +w.stretch.from.toFixed(4), +w.stretch.to.toFixed(4), w.stretch.ways || 'both', w.stretch.lane || 'main'] : null])
 
 // Rules saved earlier had one scope and target, or single values instead of lists.
 export function migrateRule(r) {
   let where = r.where
   if (!where) where = r.scope === 'fleet' ? {} : { [r.scope]: r.target }
-  where = Object.fromEntries(Object.entries(where).map(([k, x]) => [k, list(x)]).filter(([, x]) => x.length))
+  where = Object.fromEntries(Object.entries(where).map(([k, x]) => [k, k === 'stretch' ? x : list(x)]).filter(([, x]) => x && (!Array.isArray(x) || x.length)))
   const { scope, target, ...rest } = r // eslint-disable-line no-unused-vars
   return { ...rest, where }
 }

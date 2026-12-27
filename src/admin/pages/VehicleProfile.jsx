@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import {
   Truck, Info, MapTrifold, Path, Waveform, Gauge, Wrench, Cpu, QrCode, Play, Pause, PencilSimple, CaretLeft, Engine, BatteryFull,
-  Speedometer, Drop, Thermometer, Clock, WarningOctagon, ShieldWarning, Plugs, DownloadSimple, ArrowClockwise, ArrowsLeftRight, SignOut,
+  Drop, Thermometer, Clock, WarningOctagon, ShieldWarning, Plugs, DownloadSimple, ArrowClockwise, ArrowsLeftRight, SignOut,
 } from '@phosphor-icons/react'
+import { SpeedLimitIcon as Speedometer } from '../../ds/icons.jsx'
 import { useFleet, vehicleLive, useNow } from '../../data/store.jsx'
 import { ROUTES } from '../../data/seed.js'
 import { CITIES, slicePath, along } from '../../data/geo.js'

@@ -1,9 +1,13 @@
+import { Assistant } from './assistant/Assistant.jsx'
+import { TopActions } from './topbar.jsx'
+import { useExp } from './experience.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import {
   SquaresFour, MapTrifold, Truck, Cpu, IdentificationCard, Path, Waveform, Gauge, BellRinging, ChartBar, GearSix,
-  Speedometer, MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut, UsersThree, ClipboardText, Faders, Wrench, ShieldStar, Signpost,
+  MagnifyingGlass, List, Buildings, CaretUpDown, ShieldCheck, SignOut, UsersThree, ClipboardText, Faders, Wrench, ShieldStar, Signpost,
 } from '@phosphor-icons/react'
+import { SpeedLimitIcon as Speedometer } from '../ds/icons.jsx'
 import { useFleet } from '../data/store.jsx'
 import { Avatar, Dot } from '../ds/index.jsx'
 
@@ -103,9 +107,13 @@ export default function AdminLayout({ area = 'operator' }) {
   const { db, me, fleet, setRole } = useFleet()
   useEffect(() => { setRole(area) }, [area, setRole])
   const isSuper = area === 'super'
+  const v2 = !isSuper && useExp() === 'v2' // eslint-disable-line react-hooks/rules-of-hooks
+  const nav = NAV[area]
   const [navOpen, setNavOpen] = useState(false)
   const loc = useLocation()
   useEffect(() => { setNavOpen(false); window.scrollTo(0, 0) }, [loc.pathname])
+  // the Apply speed limit page (v2) has no side menu, so its map gets the width
+  const focus = !isSuper && /^\/admin\/speed-limits\/[^/]+$/.test(loc.pathname)
 
   const counts = {
     onTrip: db.vehicles.filter((v) => v.status === 'on_trip').length,
@@ -118,14 +126,14 @@ export default function AdminLayout({ area = 'operator' }) {
   }
 
   return (
-    <div className={`shell ${isSuper ? 'shell-super' : ''} ${navOpen ? 'nav-open' : ''}`} onClick={(e) => navOpen && e.target === e.currentTarget && setNavOpen(false)}>
+    <div className={`shell ${isSuper ? 'shell-super' : ''} ${focus ? 'shell-focus' : ''} ${navOpen ? 'nav-open' : ''}`} onClick={(e) => navOpen && e.target === e.currentTarget && setNavOpen(false)}>
       <aside className="sidebar" aria-label="Main navigation">
         <div className="sb-brand">
           <div className="sb-logo">{isSuper ? <ShieldStar size={18} /> : <ShieldCheck size={18} />}</div>
-          <div><div className="sb-name">BlackBox</div><div className="sb-sub">{isSuper ? 'Config console' : 'Operator dashboard'}</div></div>
+          <div><div className="sb-name">BlackBox{v2 && <span className="sb-v2">v2</span>}</div><div className="sb-sub">{isSuper ? 'Config console' : v2 ? 'Operator dashboard v2' : 'Operator dashboard'}</div></div>
         </div>
         <nav>
-          {NAV[area].map((g) => (
+          {nav.map((g) => (
             <div key={g.group || 'top'}>
               {g.group && <div className="sb-group">{g.group}</div>}
               {g.items.map((it) => (
@@ -154,12 +162,9 @@ export default function AdminLayout({ area = 'operator' }) {
           <GlobalSearch area={area} />
           <span className="grow" />
           {isSuper && <span className="role-pill hide-sm"><ShieldStar size={14} /> Config console</span>}
-          <button className="tb-company" aria-label={`Company: ${fleet.name}. Switch company`}>
-            <span className="tb-company-ic"><Buildings size={15} /></span>
-            <span className="hide-sm">{fleet.name}</span>
-            <CaretUpDown size={14} className="subtle" />
-          </button>
+          <TopActions area={area} />
         </header>
+        <Assistant key={area} area={area} />
         <main className="content">
           <Outlet />
         </main>

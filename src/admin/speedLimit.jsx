@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Speedometer, CircleNotch, X, ArrowClockwise, PencilSimple, Path, CheckCircle, Lock, UsersFour } from '@phosphor-icons/react'
+import { CircleNotch, X, ArrowClockwise, PencilSimple, Path, CheckCircle, Lock, UsersFour } from '@phosphor-icons/react'
+import { SpeedLimitIcon as Speedometer } from '../ds/icons.jsx'
 import { useFleet, limitSetting, limitText, effectiveLimit, heldByRule, SPEED_MIN, SPEED_MAX } from '../data/store.jsx'
 import { Badge, Button, Callout, Card, Empty, Modal, useToast } from '../ds/index.jsx'
 import { ago, fmtDateTime } from '../data/format.js'

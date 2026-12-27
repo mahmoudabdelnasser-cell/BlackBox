@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   CaretUp, CaretDown, CaretUpDown, CaretLeft, CaretRight, MagnifyingGlass, X, CheckCircle, WarningCircle, Info, Warning,
   XCircle, Tray,
@@ -162,6 +163,9 @@ export function Meter({ value, tone, max = 100 }) {
 // ---------- Modal ----------
 export function Modal({ open, onClose, title, description, icon: Icon, tone = 'info', children, footer, width, closable = true }) {
   const ref = useRef(null)
+  // the latest onClose, so a parent that re-renders (live data) doesn't reset focus every time
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose })
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement
@@ -170,7 +174,7 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone = 'i
       el?.focus()
     }, 30)
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.()
+      if (e.key === 'Escape') close.current?.()
       if (e.key === 'Tab' && ref.current) {
         const f = [...ref.current.querySelectorAll('button:not(:disabled), input, select, textarea, a[href]')]
         if (!f.length) return
@@ -180,9 +184,10 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone = 'i
     }
     document.addEventListener('keydown', onKey)
     return () => { clearTimeout(t); document.removeEventListener('keydown', onKey); prev?.focus?.() }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
-  return (
+  // drawn on <body>, so sticky or clipped parents can't put the page bars above it
+  return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} style={{ width: width ? `min(${width}px, 100%)` : undefined }}>
         <div className="modal-h">
@@ -193,7 +198,8 @@ export function Modal({ open, onClose, title, description, icon: Icon, tone = 'i
         {children && <div className="modal-b">{children}</div>}
         {footer && <div className="modal-f">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

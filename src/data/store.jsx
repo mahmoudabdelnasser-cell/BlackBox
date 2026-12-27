@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { buildSeed, ROUTES, ADMINS, SUPER_ADMIN, FLEET, DEVICE_MODELS, defaultConfig, ROAD_SPEED, CITY_SPEED } from './seed.js'
-import { along, CITIES, slicePath } from './geo.js'
+import { along, CITIES, slicePath, onRoadAt } from './geo.js'
 import { buildRoads } from './roads.js'
 import { CARGO_BY_TYPE, ROUTE_ROAD, placeOf, ruleMatches, ruleLabel, isStanding, whereKey, migrateRule } from './speedRules.js'
 
-const KEY = 'bbx-state-v11'
+const KEY = 'bbx-state-v13'
 const Ctx = createContext(null)
 
 function load() {
@@ -14,6 +14,12 @@ function load() {
       const d = JSON.parse(raw)
       if (!d.roads) d.roads = buildRoads() // saved before the road network existed
       if (!d.speedRules) d.speedRules = buildSeed(Date.now()).speedRules // saved before group speed limits existed
+      // road sections saved by an earlier v2 test become speed rules for a drawn stretch
+      if (d.sections) {
+        let n = Math.max(0, ...d.speedRules.map((r) => Number(String(r.id).slice(3)) || 0))
+        for (const x of d.sections) d.speedRules.push({ id: `SR-${++n}`, where: { stretch: { road: x.road, from: x.from, to: x.to } }, kmh: x.kmh, status: 'active', by: x.by, at: x.at, appliedAt: x.at + 4000 })
+        delete d.sections
+      }
       d.speedRules = d.speedRules.map(migrateRule)
       for (const v of d.vehicles) if (!v.cargo) v.cargo = CARGO_BY_TYPE[v.type] || 'General goods'
       return d
@@ -131,6 +137,25 @@ export function FleetProvider({ children }) {
         logAudit(d, me.id, 'invited', id, 'Driver', 'New driver invitation sent by SMS')
       })
       return id
+    },
+    // From an Excel sheet: every row in one change, with one audit entry.
+    importVehicles(list) {
+      mutate((d) => {
+        list.forEach((data) => {
+          const id = `V-${Math.max(100, ...d.vehicles.map((v) => Number(v.id.slice(2)) || 0)) + 1}`
+          d.vehicles.push({ ...structuredClone(d.vehicles[6]), ...data, cargo: data.cargo || CARGO_BY_TYPE[data.type] || 'General goods', id, status: 'available', driverId: null, tripId: null, safetyScore: null, deviceId: null, diag: null, speedLimit: null, speedLog: [], parkedAt: { city: 'cairo', label: 'Cairo depot – Katameya', at: CITIES.cairo.at } })
+        })
+        logAudit(d, me.id, 'imported_vehicles', `${list.length} vehicles`, 'Vehicle', `Imported from Excel: ${list.map((x) => x.plate).join(', ')}`)
+      })
+    },
+    importDrivers(list) {
+      mutate((d) => {
+        list.forEach((x) => {
+          const id = `DRV-${Math.max(2000, ...d.drivers.map((v) => Number(v.id.slice(4)) || 0)) + 1}`
+          d.drivers.unshift({ id, name: x.name, nameAr: x.name, phone: x.phone, username: x.phone.replace(/\s/g, ''), nationalId: x.nationalId || null, identity: 'incomplete', license: 'incomplete', status: 'invited', licenseNumber: x.licenseNumber || null, licenseClass: 'Heavy transport – Grade 1', licenseExpiry: x.licenseExpiry || null, safetyScore: null, city: x.city || 'Cairo', invitedAt: Date.now(), lastSeen: null, rejectionReason: null, docs: {}, activeTripId: null, currentVehicleId: null })
+        })
+        logAudit(d, me.id, 'imported_drivers', `${list.length} drivers`, 'Driver', `Imported from Excel and invited by SMS: ${list.map((x) => x.name).join(', ')}`)
+      })
     },
     addVehicle(data, deviceId) {
       let id
@@ -334,9 +359,26 @@ export function FleetProvider({ children }) {
 
 export const useFleet = () => useContext(Ctx)
 
+// One shared clock per interval: every component that asks for the time every 2 s is updated in the
+// same moment, so the page redraws once per tick instead of once per component.
+const clocks = new Map() // ms -> { subs: Set, timer }
 export function useNow(ms = 2000) {
   const [now, setNow] = useState(Date.now())
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t) }, [ms])
+  useEffect(() => {
+    let c = clocks.get(ms)
+    if (!c) {
+      c = { subs: new Set(), timer: null }
+      const fire = () => { const t = Date.now(); c.subs.forEach((f) => f(t)) }
+      // line the ticks up with whole intervals, so shared work (like live positions) is cached per tick
+      c.timer = setTimeout(function first() { fire(); c.timer = setInterval(fire, ms) }, ms - (Date.now() % ms))
+      clocks.set(ms, c)
+    }
+    c.subs.add(setNow)
+    return () => {
+      c.subs.delete(setNow)
+      if (!c.subs.size) { clearTimeout(c.timer); clearInterval(c.timer); clocks.delete(ms) }
+    }
+  }, [ms])
   return now
 }
 
@@ -394,8 +436,11 @@ export const SPEED_MIN = 30
 export const SPEED_MAX = 120
 export function tripProgress(t, now) {
   if (t.status !== 'active') return t.status === 'completed' ? 1 : t.km && t.plannedKm ? t.km / t.plannedKm : 0
-  return Math.min(0.97, Math.max(0.02, (now - t.start) / t.plannedMs))
+  // demo: each active trip drives its route in a few minutes and then starts over, so trucks visibly move
+  const f = (((now - t.start) / DEMO_LOOP_MS) % 1 + 1) % 1
+  return 0.03 + 0.94 * f
 }
+const DEMO_LOOP_MS = 3 * 60 * 1000
 
 export function nearestCity([lng, lat]) {
   let best = null
@@ -415,7 +460,8 @@ export function vehicleLive(v, db, now) {
     const idle = v.id === 'V-106'
     const wobble = Math.sin(now / 9000 + v.id.charCodeAt(4)) * 9
     const roadLimit = roadLimitAt(t.routeKey, p)
-    const place = placeOf(ROUTE_ROAD[t.routeKey], nearestCity(at)?.key, db.roads)
+    // onRoad: where the truck is along its road, so a limit drawn on a stretch of road holds it only there
+    const place = { ...placeOf(ROUTE_ROAD[t.routeKey], nearestCity(at)?.key, db.roads), onRoad: onRoadAt(t.routeKey, p) }
     const rule = ruleFor(v, db, place)
     const st = limitSetting(v)
     const own = !st ? null : st.mode === 'road' ? roadLimit : st.kmh

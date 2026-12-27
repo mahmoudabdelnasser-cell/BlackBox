@@ -21,6 +21,8 @@ import Audit from './super/Audit.jsx'
 import Roads from './super/Roads.jsx'
 import DriverApp from './driver/DriverApp.jsx'
 import DesignSystem from './DesignSystem.jsx'
+import SetSpeedLimit from './admin/pages/SetSpeedLimit.jsx'
+import { useExp, setExp } from './admin/experience.js'
 import { useFleet } from './data/store.jsx'
 import { useToast } from './ds/index.jsx'
 
@@ -29,6 +31,7 @@ function ReviewBar() {
   const nav = useNavigate()
   const { actions } = useFleet()
   const toast = useToast()
+  const v2 = useExp() === 'v2'
   const exp = loc.pathname.startsWith('/driver') ? 'driver' : loc.pathname.startsWith('/config') ? 'super' : loc.pathname.startsWith('/design-system') ? 'ds' : 'admin'
   return (
     <div className="review-bar">
@@ -36,8 +39,9 @@ function ReviewBar() {
       <span className="rb-tag hide-sm">DESIGN REVIEW</span>
       <label className="row" style={{ gap: 8 }}>
         <span className="hide-sm">Experience</span>
-        <select value={exp === 'ds' ? 'admin' : exp} onChange={(e) => nav({ admin: '/admin', super: '/config', driver: '/driver' }[e.target.value])} aria-label="Switch experience">
+        <select value={exp === 'ds' ? (v2 ? 'admin2' : 'admin') : exp === 'admin' && v2 ? 'admin2' : exp} onChange={(e) => { const x = e.target.value; setExp(x === 'admin2' ? 'v2' : 'v1'); nav({ admin: '/admin', admin2: '/admin', super: '/config', driver: '/driver' }[x]) }} aria-label="Switch experience">
           <option value="admin">Operator Dashboard</option>
+          <option value="admin2">Operator Dashboard v2</option>
           <option value="super">Config Console</option>
           <option value="driver">Driver Mobile App</option>
         </select>
@@ -65,6 +69,8 @@ export default function App() {
           <Route path="trips/:id" element={<TripProfile />} />
           <Route path="audio" element={<Audio />} />
           <Route path="speed-limits" element={<SpeedLimits />} />
+          <Route path="speed-limits/new" element={<V2Only><SetSpeedLimit /></V2Only>} />
+          <Route path="speed-limits/:id" element={<V2Only><SetSpeedLimit /></V2Only>} />
           <Route path="behavior" element={<Behavior />} />
           <Route path="logs" element={<Audit operator />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
@@ -89,4 +95,9 @@ export default function App() {
       </Routes>
     </>
   )
+}
+
+// Pages that only exist in Operator Dashboard v2; in v1 their links go back to the overview.
+function V2Only({ children }) {
+  return useExp() === 'v2' ? children : <Navigate to="/admin" replace />
 }

@@ -29,12 +29,12 @@ export function VehicleCell({ v, sub }) {
   )
 }
 
-export function DriverCell({ d, sub, plain }) {
+export function DriverCell({ d, sub, plain, noAvatar }) {
   const to = driverPath(useBase(), d?.id)
   if (!d) return <span className="subtle">—</span>
   const stop = (e) => e.stopPropagation()
   const name = plain || !to ? <span className="cell-main">{d.name}</span> : <Link to={to} onClick={stop} className="cell-main" style={{ color: 'inherit' }}>{d.name}</Link>
-  return <span className="cell-person"><Avatar name={d.name} /><span className="cell-stack">{name}<span className="cell-sub">{sub ?? d.id}</span></span></span>
+  return <span className="cell-person">{!noAvatar && <Avatar name={d.name} />}<span className="cell-stack">{name}<span className="cell-sub">{sub ?? d.id}</span></span></span>
 }
 
 export function TripLink({ id }) {
@@ -70,10 +70,20 @@ export function useLookups() {
   }, [db])
 }
 
+// Live positions for the whole fleet, worked out once per 2-second tick and shared by every
+// component on the page (map, lists, stats, assistant), so a big fleet is only computed once.
+let liveCache = { db: null, tick: -1, list: [] }
 export function useLiveVehicles() {
   const { db } = useFleet()
   const now = useNow(2000)
-  return useMemo(() => db.vehicles.map((v) => ({ ...v, live: vehicleLive(v, db, now) })), [db, now])
+  const tick = Math.floor(now / 2000)
+  return useMemo(() => {
+    if (liveCache.db !== db || liveCache.tick !== tick) {
+      const at = tick * 2000
+      liveCache = { db, tick, list: db.vehicles.map((v) => ({ ...v, live: vehicleLive(v, db, at) })) }
+    }
+    return liveCache.list
+  }, [db, tick])
 }
 
 export function LiveDuration({ start }) {

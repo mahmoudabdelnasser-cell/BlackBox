@@ -16,7 +16,8 @@ const asList = (x) => Array.isArray(x) ? x : x ? [x] : []
 // ---------- Group limits: the rules in force, and one expandable section to add or change a rule ----------
 // pick: truck ids chosen in the table, to start a rule for exactly those trucks.
 // slot: where the hidden rule section opens (under the page header). toggle: changes each time "Apply speed limit" is clicked.
-export function GroupLimits({ pick, onPickUsed, slot, toggle, onOpenChange, compact = false }) {
+// onEdit: when set (Operator v2), adding or changing a rule opens its own page instead of the panel here.
+export function GroupLimits({ pick, onPickUsed, slot, toggle, onOpenChange, compact = false, onEdit }) {
   const { db, actions } = useFleet()
   const toast = useToast()
   const vehicles = useLiveVehicles()
@@ -32,6 +33,7 @@ export function GroupLimits({ pick, onPickUsed, slot, toggle, onOpenChange, comp
   const rules = db.speedRules || []
 
   const start = (w = EMPTY, k = 70, id = null) => {
+    if (onEdit) return onEdit(id)
     const road = asList(w.road)
     setWhere({ type: asList(w.type), cargo: asList(w.cargo), road, trucks: asList(w.trucks),
       gov: asList(w.gov).length ? asList(w.gov) : [...new Set(road.map((r) => govOfRoad(r, db.roads)).filter(Boolean))] }); setKmh(k); setEditId(id); setDone(false); setOpen(true)
@@ -198,7 +200,8 @@ const govOfRoad = (id, roads) => { const byId = Object.fromEntries(roads.map((r)
 
 // A multi-select dropdown with a search box. value: chosen values ([] = any).
 // options: [value, label, extra search text?, group?]
-export function Pick({ label, value, onChange, options, any, disabled, placeholder = 'Search', noun = 'selected' }) {
+// single: pick one value (or none); choosing closes the list.
+export function Pick({ label, value, onChange, options, any, disabled, placeholder = 'Search', noun = 'selected', single = false }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -211,7 +214,10 @@ export function Pick({ label, value, onChange, options, any, disabled, placehold
   const names = value.map((v) => options.find(([o]) => o === v)?.[1]?.split(' · ')[0].replace(/^— /, '').replace(/ \(\d+\)$/, '')).filter(Boolean)
   const current = !names.length ? any : names.length <= 2 ? names.join(', ') : `${names.length} ${noun}`
   const show = () => { if (disabled) return; setQ(''); setHi(0); setOpen(true); setTimeout(() => input.current?.focus(), 0) }
-  const toggle = (v) => onChange(v === '' ? [] : value.includes(v) ? value.filter((x) => x !== v) : [...value, v])
+  const toggle = (v) => {
+    if (single) { onChange(v === '' ? [] : [v]); setOpen(false); box.current?.querySelector('.gl-pick-btn')?.focus(); return }
+    onChange(v === '' ? [] : value.includes(v) ? value.filter((x) => x !== v) : [...value, v])
+  }
   useEffect(() => {
     if (!open) return
     const off = (e) => { if (!box.current?.contains(e.target)) setOpen(false) }
@@ -244,7 +250,7 @@ export function Pick({ label, value, onChange, options, any, disabled, placehold
               role="combobox" aria-expanded="true" aria-controls={`${id}-list`} aria-activedescendant={shown[hi] ? `${id}-o${hi}` : undefined} aria-label={placeholder} />
             {q && <button type="button" onClick={() => { setQ(''); setHi(0); input.current?.focus() }} aria-label="Clear search"><X size={12} /></button>}
           </div>
-          <ul ref={list} id={`${id}-list`} role="listbox" aria-multiselectable="true" aria-labelledby={`${id}-l`} className="gl-pop-list">
+          <ul ref={list} id={`${id}-list`} role="listbox" aria-multiselectable={!single} aria-labelledby={`${id}-l`} className="gl-pop-list">
             {shown.map(([v, t, , group], i) => {
               const on = v === '' ? !value.length : value.includes(v)
               const head = group && group !== lastGroup ? group : null
@@ -253,13 +259,13 @@ export function Pick({ label, value, onChange, options, any, disabled, placehold
                 head && <li key={`g${i}`} role="presentation" className="gl-pop-group">{head}</li>,
                 <li key={`${v}${i}`} id={`${id}-o${i}`} role="option" aria-selected={on} data-hi={i === hi ? '1' : undefined}
                   className={`${i === hi ? 'hi' : ''} ${v === '' ? 'any' : ''}`} onPointerMove={() => setHi(i)} onClick={() => toggle(v)}>
-                  <span className={`gl-box ${v === '' ? 'round' : ''}`} aria-hidden="true">{on && <Check size={11} />}</span><span>{t}</span>
+                  <span className={`gl-box ${v === '' || single ? 'round' : ''}`} aria-hidden="true">{on && <Check size={11} />}</span><span>{t}</span>
                 </li>,
               ]
             })}
             {shown.length === 1 && words && <li className="gl-pop-none">No matches for “{q}”</li>}
           </ul>
-          {value.length > 0 && (
+          {value.length > 0 && !single && (
             <div className="gl-pop-foot">
               <span>{value.length} selected</span>
               <button type="button" onClick={() => onChange([])}>Clear</button>

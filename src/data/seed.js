@@ -240,6 +240,9 @@ export function buildSeed(now = Date.now()) {
   const speedRules = [
     { id: 'SR-1', where: { cargo: ['Petroleum'] }, kmh: 70, status: 'active', by: 'ADM-02', at: now - 5 * DAY, appliedAt: now - 5 * DAY + 4000 },
     { id: 'SR-2', where: { road: ['EG-12-S1'] }, kmh: 60, status: 'active', by: 'ADM-01', at: now - 30 * HOUR, appliedAt: now - 30 * HOUR + 4000 },
+    // drawn on the map (Operator v2): one road, different speeds along it
+    { id: 'SR-3', where: { stretch: { road: 'cairo-alex', from: 0.3, to: 0.45 } }, kmh: 50, status: 'active', by: 'ADM-01', at: now - 3 * DAY, appliedAt: now - 3 * DAY + 4000 },
+    { id: 'SR-4', where: { stretch: { road: 'cairo-suez', from: 0.42, to: 0.58 } }, kmh: 40, status: 'active', by: 'ADM-02', at: now - 20 * HOUR, appliedAt: now - 20 * HOUR + 4000 },
   ]
   // V-110 was first held at 70, then tightened to 60.
   vehicles.find((x) => x.id === 'V-110').speedLog.push({ at: now - 20 * DAY + 3000, mode: 'fixed', kmh: 70, by: null, event: 'applied' }, { at: now - 20 * DAY, mode: 'fixed', kmh: 70, by: 'ADM-03', event: 'sent' })
@@ -411,6 +414,10 @@ export function buildSeed(now = Date.now()) {
   const r1 = recordings.find((r) => r.vehicleId === 'V-103')
   if (r1) { r1.trigger = 'Harsh braking'; r1.kind = 'event'; r1.durationS = 90; r1.status = 'available' }
 
+  // ---------- The rest of the fleet: generated, so screens are tested at real scale ----------
+  // About 1,000 trucks in all. Every one has a black box (only vehicles with a box are added).
+  addGeneratedFleet({ now, vehicles, devices, drivers, trips, target: FLEET_SIZE })
+
   // ---------- Audit trail ----------
   const AUD = [
     ['ADM-02', 'played', 'REC-55120', 'Audio recording', 'SOS button review on V-105', 31],
@@ -461,4 +468,125 @@ function alertDetail(type) {
     sos: 'Driver pressed the emergency button',
     low_battery: 'Backup battery at 18%',
   }[type]
+}
+
+// ---------- Generated fleet ----------
+export const FLEET_SIZE = 1000
+const G_MAKES = [
+  ['Mercedes-Benz', ['Actros 1845', 'Actros 3344', 'Axor 2540', 'Arocs 3345']], ['Volvo', ['FH 500', 'FH16 750', 'FMX 460', 'FM 420']],
+  ['MAN', ['TGX 26.510', 'TGS 33.400', 'TGM 18.290']], ['Scania', ['R500', 'G410', 'P360', 'S540']], ['DAF', ['XF 480', 'CF 450', 'LF 290']],
+  ['Iveco', ['S-Way 480', 'Trakker 410', 'Eurocargo 180']], ['Isuzu', ['FVZ 1400', 'GIGA 460']], ['Mitsubishi Fuso', ['Canter 7.5', 'Super Great']],
+]
+const G_TYPES = ['Tractor unit', 'Tractor unit', 'Tanker', 'Refrigerated', 'Tipper', 'Flatbed', 'Box truck', 'Box truck']
+const G_FIRST = [['Ahmed', 'أحمد'], ['Mohamed', 'محمد'], ['Mahmoud', 'محمود'], ['Mostafa', 'مصطفى'], ['Hassan', 'حسن'], ['Hussein', 'حسين'], ['Ali', 'علي'], ['Omar', 'عمر'], ['Khaled', 'خالد'], ['Tarek', 'طارق'], ['Youssef', 'يوسف'], ['Ibrahim', 'إبراهيم'], ['Sayed', 'سيد'], ['Walid', 'وليد'], ['Hany', 'هاني'], ['Ashraf', 'أشرف'], ['Sameh', 'سامح'], ['Karim', 'كريم'], ['Amr', 'عمرو'], ['Ramy', 'رامي'], ['Islam', 'إسلام'], ['Emad', 'عماد'], ['Magdy', 'مجدي'], ['Nader', 'نادر']]
+const G_LAST = [['Abdelaziz', 'عبدالعزيز'], ['El-Masry', 'المصري'], ['Farouk', 'فاروق'], ['Gaber', 'جابر'], ['Hamed', 'حامد'], ['Ismail', 'إسماعيل'], ['Kamal', 'كمال'], ['Lotfy', 'لطفي'], ['Mansour', 'منصور'], ['Nasr', 'نصر'], ['Osman', 'عثمان'], ['Ragab', 'رجب'], ['Saleh', 'صالح'], ['Shawky', 'شوقي'], ['Taha', 'طه'], ['Zaki', 'زكي'], ['Abdallah', 'عبدالله'], ['El-Sayed', 'السيد'], ['Fawzy', 'فوزي'], ['Helmy', 'حلمي']]
+const G_LETTERS = 'ABDGHJKLMNPRSTWYZ'
+const G_YARDS = { cairo: ['Katameya depot', 'Abu Rawash yard', 'Mostorod depot'], alex: ['Port gate 27', 'Amreya yard'], sadat: ['Industrial zone 4'], suez: ['Ataka industrial area'], sokhna: ['DP World yard', 'Port gate 3'], ramadan: ['Industrial zone B3', 'Zone A1 yard'], ismailia: ['Ring road depot'], portsaid: ['East port yard'], banha: ['Freight terminal'], tanta: ['Ring road depot'], obour: ['Logistics hub bay 4', 'Logistics hub bay 9'] }
+
+function addGeneratedFleet({ now, vehicles, devices, drivers, trips, target }) {
+  const plates = new Set(vehicles.map((v) => v.plate))
+  const routeKeys = Object.keys(ROUTES)
+  const cityKeys = Object.keys(CITIES)
+  const plate = () => {
+    for (;;) {
+      const p = `${pick([...G_LETTERS])}${pick([...G_LETTERS])}${pick([...G_LETTERS])} ${1000 + Math.floor(rnd() * 9000)}`
+      if (!plates.has(p)) { plates.add(p); return p }
+    }
+  }
+  const need = target - vehicles.length
+  for (let i = 0; i < need; i++) {
+    const n = 1001 + i
+    const id = `V-${n}`
+    const [make, models] = pick(G_MAKES)
+    const type = pick(G_TYPES)
+    const devModel = rnd() < 0.45 ? 'BX-700' : rnd() < 0.7 ? 'BX-500' : 'BX-300'
+    const caps = DEVICE_MODELS[devModel]
+    const r = rnd()
+    const status = r < 0.55 ? 'on_trip' : r < 0.9 ? 'available' : r < 0.96 ? 'out_of_service' : 'inactive'
+    const online = status === 'inactive' ? rnd() < 0.3 : rnd() > 0.035
+    const city = pick(cityKeys)
+    const jitter = () => (rnd() - 0.5) * 0.14
+    const serial = `BBX-${devModel.slice(3)}-${30000 + i * 7}`
+    const v = {
+      id, plate: plate(), make, model: pick(models), type, year: 2014 + Math.floor(rnd() * 12), cargo: CARGO_BY_TYPE[type] || 'General goods',
+      vin: `WDB${(9700000 + n * 31).toString()}L${(450000 + n * 13).toString()}`.slice(0, 17),
+      registrationExpiry: now + between(20, 700) * DAY, registrationNo: `REG-${pick(['CAI', 'GIZ', 'ALX', 'SUZ', 'ISM'])}-${70000 + n}`,
+      color: pick(['White', 'White', 'Silver', 'Blue', 'Red', 'Green']),
+      payloadT: type === 'Tractor unit' ? 40 : type === 'Tanker' ? 32 : type === 'Tipper' ? 30 : 24,
+      status,
+      parkedAt: status === 'on_trip' ? null : { city, label: `${CITIES[city].name} – ${pick(G_YARDS[city])}`, at: [CITIES[city].at[0] + jitter(), CITIES[city].at[1] + jitter()] },
+      odometer: Math.round(between(20000, 900000)), engineHours: Math.round(between(1500, 30000)), safetyScore: Math.round(between(60, 98)),
+      deviceId: serial,
+      diag: caps.canbus ? { engine: status === 'out_of_service' && rnd() < 0.5 ? 'fault' : 'ok', battery: +between(24, 27.8).toFixed(1), fuel: caps.fuel ? Math.round(between(10, 95)) : null, coolant: caps.temp ? Math.round(between(76, 98)) : null, adblue: caps.fuel ? Math.round(between(20, 95)) : null, faults: [] } : null,
+      driverId: null, tripId: null, speedLimit: null, speedLog: [],
+    }
+    // about a quarter of the fleet already has its own limit
+    if (rnd() < 0.24) {
+      const road = rnd() < 0.4
+      const kmh = road ? null : pick([60, 70, 70, 80, 80, 90])
+      const at = now - between(1, 60 * 24 * 20) * MIN
+      v.speedLimit = { mode: road ? 'road' : 'fixed', kmh, status: 'applied', by: pick(['ADM-01', 'ADM-02', 'ADM-03']), at, appliedAt: at + 4000, prev: null }
+      v.speedLog = [{ at: at + 4000, mode: v.speedLimit.mode, kmh, by: null, event: 'applied' }, { at, mode: v.speedLimit.mode, kmh, by: v.speedLimit.by, event: 'sent' }]
+    }
+    vehicles.push(v)
+    const installedAt = now - between(30, 900) * DAY
+    devices.push({
+      id: serial, serial, model: devModel, ...caps,
+      firmware: devModel === 'BX-700' ? '4.2.1' : devModel === 'BX-500' ? '3.8.4' : '2.6.0',
+      online, lastComm: online ? now - between(2, 60) * 1000 : now - between(1, 240) * HOUR,
+      installedAt, installedBy: pick(['TechServ Egypt – Eng. Samy', 'In-house – Workshop A', 'TechServ Egypt – Eng. Adel', 'In-house – Workshop B']),
+      power: !online ? 'unknown' : rnd() < 0.02 ? 'backup' : 'main',
+      mainVoltage: online ? +between(23.8, 28).toFixed(1) : null,
+      backupBattery: caps.backupBattery ? Math.round(between(40, 100)) : null,
+      signal: online ? pick(['strong', 'strong', 'good', 'good', 'weak']) : 'none', gpsFix: online,
+      tamper: online && rnd() < 0.008 ? 'Casing opened recently' : null,
+      vehicleId: id, status: 'installed',
+      qr: { code: `BBX-QR-${serial.slice(-5)}-${(9000 + i).toString(16).toUpperCase()}`, status: status === 'inactive' ? 'deactivated' : 'active', issued: installedAt },
+      sim: { iccid: `8920${(2012000000 + i * 7919).toString()}`, carrier: pick(['Vodafone EG', 'Orange EG', 'Etisalat by e&', 'WE']), dataMb: Math.round(between(100, 3000)) },
+      config: defaultConfig(devModel),
+      configState: rnd() < 0.01 ? { status: 'pending', version: 4, at: now - between(10, 300) * MIN, by: 'ADM-03' } : { status: 'applied', version: 3, at: now - between(5, 90) * DAY, by: 'ADM-03' },
+      history: [{ at: installedAt, action: 'installed', vehicleId: id, by: 'ADM-03', note: 'Installed' }],
+    })
+  }
+
+  // drivers: one for each truck on a trip, plus a pool of off-duty and onboarding drivers
+  const onTrip = vehicles.filter((v) => v.status === 'on_trip' && !v.tripId)
+  const extra = Math.round(onTrip.length * 0.35)
+  for (let i = 0; i < onTrip.length + extra; i++) {
+    const n = 3001 + i
+    const [f, fa] = pick(G_FIRST), [m, ma] = pick(G_FIRST), [l, la] = pick(G_LAST)
+    const busy = i < onTrip.length
+    const s = busy ? 'active' : pick(['active', 'active', 'active', 'verified', 'pending_verification', 'invited', 'suspended'])
+    const verified = !['pending_verification', 'invited'].includes(s)
+    const phone = `+20 1${pick(['00', '01', '06', '09', '11', '12', '14', '15', '20', '27', '28'])} ${100 + Math.floor(rnd() * 900)} ${1000 + Math.floor(rnd() * 9000)}`
+    drivers.push({
+      id: `DRV-${n}`, name: `${f} ${m} ${l}`, nameAr: `${fa} ${ma} ${la}`, phone, username: phone.replace(/\s/g, ''),
+      nationalId: `2${80 + (n % 20)}${(n * 7919).toString().padStart(11, '0')}`.slice(0, 14),
+      identity: verified ? 'verified' : s === 'invited' ? 'incomplete' : 'pending',
+      license: verified ? (rnd() < 0.03 ? 'expired' : 'valid') : s === 'invited' ? 'incomplete' : 'pending',
+      status: s,
+      licenseNumber: s === 'invited' ? null : `HV-${(600000 + n * 7311) % 999999}`, licenseClass: 'Heavy transport – Grade 1',
+      licenseExpiry: s === 'invited' ? null : now + between(-20, 900) * DAY,
+      safetyScore: s === 'invited' ? null : Math.round(between(58, 98)),
+      city: pick(['Cairo', 'Giza', 'Qalyubia', 'Sharqia', 'Suez', 'Alexandria', 'Ismailia', 'Gharbia', 'Monufia']),
+      invitedAt: now - between(10, 900) * DAY, lastSeen: s === 'invited' ? null : now - between(1, 3000) * MIN,
+      rejectionReason: null, docs: s === 'invited' ? {} : { idFront: true, idBack: true, license: true },
+      activeTripId: null, currentVehicleId: null,
+    })
+    if (!busy) continue
+    const v = onTrip[i]
+    const d = drivers[drivers.length - 1]
+    const routeKey = pick(routeKeys)
+    const route = ROUTES[routeKey]
+    const planned = (route.km / 62) * HOUR
+    const trip = {
+      id: `TRP-3${(10000 + i).toString()}`, driverId: d.id, vehicleId: v.id, routeKey, from: route.from, to: route.to, destinationDefined: rnd() > 0.15,
+      start: now - between(0.02, 0.95) * planned, end: null, plannedMs: planned, status: 'active', km: null, plannedKm: route.km,
+      stops: Math.floor(between(0, 3)), idleMin: Math.round(between(2, 30)), events: [], startedFrom: 'driver_app',
+      validation: { qr: true, proximityM: Math.round(between(2, 30)), device: 'online' },
+    }
+    trips.push(trip)
+    v.driverId = d.id; v.tripId = trip.id
+    d.activeTripId = trip.id; d.currentVehicleId = v.id
+  }
 }

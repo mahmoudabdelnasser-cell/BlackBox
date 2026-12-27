@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Speedometer, X, FunnelSimple, PencilSimple, UsersFour, Truck, MapPin } from '@phosphor-icons/react'
+import { X, FunnelSimple, PencilSimple, UsersFour, Truck, MapPin } from '@phosphor-icons/react'
+import { SpeedLimitIcon as Speedometer } from '../../ds/icons.jsx'
 import { useFleet } from '../../data/store.jsx'
 import { limitSetting, heldByRule, effectiveLimit } from '../../data/store.jsx'
 import { PageHeader, Card, DataTable, Search, Button, Empty } from '../../ds/index.jsx'
@@ -11,6 +12,7 @@ import { SpeedLimitBadge, SpeedLimitModal, limitBlocker } from '../speedLimit.js
 import { GroupLimits, Pick, RoadPick } from '../groupLimit.jsx'
 import { CARGOS, cargoOf, ruleMatches } from '../../data/speedRules.js'
 import { Speeding } from '../speeding.jsx'
+import { useExp } from '../experience.js'
 
 // One row per truck. The operator forces a maximum speed and changes it at any time.
 export default function SpeedLimits() {
@@ -29,6 +31,9 @@ export default function SpeedLimits() {
   const [slot, setSlot] = useState(null) // where the Apply speed limit section opens
   const [toggle, setToggle] = useState(0)
   const [applying, setApplying] = useState(false)
+  // Operator v2: Apply speed limit is its own page, with a map to draw a stretch of road on
+  const v2 = useExp() === 'v2'
+  const openPage = (id) => nav(id ? `/admin/speed-limits/${id}` : '/admin/speed-limits/new')
 
   const state = (v) => limitBlocker(v) ? 'unsupported' : v.speedLimit?.status === 'pending' ? 'pending' : !limitSetting(v) ? 'none' : limitSetting(v).mode === 'road' ? 'road' : 'limited'
   const count = (k) => vehicles.filter((v) => state(v) === k).length
@@ -64,7 +69,7 @@ export default function SpeedLimits() {
 
   return (
     <>
-      <PageHeader title="Speed limits" actions={<Button variant={applying ? 'secondary' : 'primary'} icon={applying ? X : Speedometer} aria-expanded={applying} aria-controls="speed-rule-panel" onClick={() => setToggle((n) => n + 1)}>{applying ? 'Close' : 'Apply speed limit'}</Button>} sub="Cap the speed of one truck or a whole group. Trucks slow down gradually, never brake." />
+      <PageHeader title="Speed limits" actions={<Button variant={applying ? 'secondary' : 'primary'} icon={applying ? X : Speedometer} aria-expanded={applying} aria-controls="speed-rule-panel" onClick={() => v2 ? openPage() : setToggle((n) => n + 1)}>{applying ? 'Close' : 'Apply speed limit'}</Button>} sub="Cap the speed of one truck or a whole group. Trucks slow down gradually, never brake." />
       <div ref={setSlot} className="sl-slot" />
       <div className="sl-top">
       <div className="sl-side">
@@ -80,7 +85,7 @@ export default function SpeedLimits() {
         <Stat label="Vehicles on road" value={onRoad.length} of={vehicles.length} onClick={() => nav('/admin/live')}
           parts={[[onRoad.length - idleOnRoad, 'Moving', 'a'], [idleOnRoad, 'Stopped', 'c']]} total={vehicles.length} />
       </div>
-      <div className="sl-group"><GroupLimits slot={slot} toggle={toggle} onOpenChange={setApplying} /></div>
+      <div className="sl-group"><GroupLimits slot={slot} toggle={toggle} onOpenChange={setApplying} onEdit={v2 ? openPage : undefined} /></div>
       <div className="sl-main">
         <Card pad={false}>
           <DataTable rows={rows} columns={cols} selectable rowKey={(v) => v.id}
@@ -127,7 +132,7 @@ export default function SpeedLimits() {
 }
 
 // One figure in the stats strip: label, big number, a thin bar of its share, and a legend or note.
-function Stat({ label, value, of, unit, parts, total, note, warn, onClick }) {
+export function Stat({ label, value, of, unit, parts, total, note, warn, onClick }) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag className={`sl-stat${warn ? ' warn' : ''}`} {...(onClick ? { type: 'button', onClick } : {})}>

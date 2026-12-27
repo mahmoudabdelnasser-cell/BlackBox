@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CaretRight, GlobeHemisphereEast, Buildings, Path, GitBranch, Plus, PencilSimple, Trash, ArrowsInSimple, ArrowsOutSimple, Speedometer, WarningCircle, MagnifyingGlass } from '@phosphor-icons/react'
+import { CaretRight, GlobeHemisphereEast, Buildings, Path, GitBranch, Plus, PencilSimple, Trash, ArrowsInSimple, ArrowsOutSimple, WarningCircle, MagnifyingGlass } from '@phosphor-icons/react'
+import { SpeedLimitIcon as Speedometer } from '../ds/icons.jsx'
 import { useFleet } from '../data/store.jsx'
 import { ROAD_LEVELS, STREET_KINDS, ROAD_LIMIT_MIN, ROAD_LIMIT_MAX } from '../data/roads.js'
 import { PageHeader, Card, Button, Badge, Modal, Field, Select, Callout, KPI, Empty, useToast } from '../ds/index.jsx'

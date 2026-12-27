@@ -87,3 +87,88 @@ export function slicePath(path, t) {
   const { at, segment } = along(path, t)
   return [...path.slice(0, segment + 1), at]
 }
+
+// ---------- Road sections: positions along a road as a fraction t (0 = road start, 1 = road end) ----------
+// Measured in map distance, the same way `along` places trucks, so a section and a truck always agree.
+function measure(path) {
+  const pts = path.map(project)
+  const cum = [0]
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+  return { pts, cum, total: cum[cum.length - 1] || 1 }
+}
+
+// The point on a road closest to a map point [x, y] (map units): where along the road (t) and how far away.
+export function nearestOnPath(path, [x, y]) {
+  const { pts, cum, total } = measure(path)
+  let best = { t: 0, dist: Infinity, xy: pts[0] }
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i]
+    const dx = bx - ax, dy = by - ay
+    const len2 = dx * dx + dy * dy || 1
+    const u = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len2))
+    const px = ax + u * dx, py = ay + u * dy
+    const dist = Math.hypot(x - px, y - py)
+    if (dist < best.dist) best = { t: (cum[i - 1] + u * Math.sqrt(len2)) / total, dist, xy: [px, py] }
+  }
+  return best
+}
+
+// The stretch of a road between t0 and t1, as a [lng, lat] polyline that follows the road's bends.
+export function subPath(path, t0, t1) {
+  const a = Math.max(0, Math.min(t0, t1)), b = Math.min(1, Math.max(t0, t1))
+  const { cum, total } = measure(path)
+  const mid = path.filter((_, i) => cum[i] / total > a && cum[i] / total < b)
+  return [along(path, a).at, ...mid, along(path, b).at]
+}
+
+// ---------- Stretches of a road (drawn on the map in Operator v2) ----------
+// A position along a road is a fraction t: 0 = its first point, 1 = its last. km = t × road length.
+export const ROAD_TITLE = {
+  'cairo-alex': 'Cairo–Alexandria Desert Road', 'cairo-suez': 'Cairo–Suez Road', 'cairo-sokhna': 'Cairo–Ain Sokhna Road',
+  'suez-sokhna': 'Suez–Ain Sokhna Road', 'obour-ismailia': 'Obour–Ismailia Desert Road', 'cairo-obour': 'Cairo–Obour Road',
+  'ismailia-portsaid': 'Ismailia–Port Said Road', 'ismailia-suez': 'Ismailia–Suez Road', 'cairo-tanta': 'Cairo–Tanta Agricultural Road',
+  'tanta-alex': 'Tanta–Alexandria Agricultural Road',
+}
+// each trip route runs along one road, forwards or backwards
+export const ROUTE_BASE = {
+  'cairo-alex': ['cairo-alex', false], 'alex-cairo': ['cairo-alex', true], 'cairo-sokhna': ['cairo-sokhna', false], 'sokhna-cairo': ['cairo-sokhna', true],
+  'cairo-suez': ['cairo-suez', false], 'obour-ismailia': ['obour-ismailia', false], 'ismailia-portsaid': ['ismailia-portsaid', false],
+  'portsaid-ismailia': ['ismailia-portsaid', true], 'suez-sokhna': ['suez-sokhna', false], 'cairo-tanta': ['cairo-tanta', false],
+  'tanta-alex': ['tanta-alex', false], 'cairo-obour': ['cairo-obour', false],
+}
+export const roadKm = (key) => pathKm(ROADS[key])
+export const kmAt = (key, t) => Math.round(t * roadKm(key))
+export const roadEnds = (key) => key.split('-').map((c) => CITIES[c]?.name || c)
+// where a truck on this trip route is along its road: { road, t }
+export function onRoadAt(routeKey, p) {
+  const base = ROUTE_BASE[routeKey]
+  return base ? { road: base[0], t: base[1] ? 1 - p : p, back: base[1] } : null
+}
+// ---------- Coordinates of points along a road (latitude, longitude) ----------
+// The point at fraction t along a road, as { lat, lng } rounded to 5 decimals (about 1 m).
+export function coordAt(key, t) {
+  const [lng, lat] = along(ROADS[key], t).at
+  return { lat: +lat.toFixed(5), lng: +lng.toFixed(5) }
+}
+export const fmtCoord = ({ lat, lng }, d = 5) => `${lat.toFixed(d)}, ${lng.toFixed(d)}`
+// Where a typed coordinate falls on a road: t along it, and how far (km) the coordinate is from the road.
+export function tAtCoord(key, lat, lng) {
+  const hit = nearestOnPath(ROADS[key], project([lng, lat]))
+  const on = along(ROADS[key], hit.t).at
+  return { t: hit.t, offKm: pathKm([[lng, lat], on]) }
+}
+export const stretchLabel = (s) => s.a
+  // drawn on real roads: its road, which carriageway and which direction
+  ? `${s.name || ROAD_TITLE[s.road] || 'a road'} (${s.lane === 'service' ? 'service road' : 'main road'}, ${s.ways === 'both' ? 'both ways' : `towards ${s.toward}`})`
+  : `${ROAD_TITLE[s.road] || 'a road'} from ${fmtCoord(coordAt(s.road, s.from), 4)} to ${fmtCoord(coordAt(s.road, s.to), 4)}`
+
+// ---------- Governorates on the map ----------
+// Approximate extent of each governorate the map shows, [minLng, minLat, maxLng, maxLat], used to zoom the map to one.
+export const GOV_AREA = {
+  Cairo: [31.15, 29.85, 31.75, 30.25], Giza: [30.6, 29.6, 31.3, 30.15], Alexandria: [29.6, 30.85, 30.1, 31.35],
+  Qalyubia: [31.0, 30.15, 31.45, 30.55], Sharqia: [31.3, 30.3, 32.1, 31.0], Dakahlia: [31.1, 30.75, 31.95, 31.45],
+  Gharbia: [30.75, 30.6, 31.25, 31.1], Monufia: [30.7, 30.25, 31.25, 30.7], Beheira: [29.8, 30.25, 30.9, 31.35],
+  'Kafr El Sheikh': [30.4, 30.95, 31.3, 31.45], Damietta: [31.6, 31.1, 32.1, 31.45], 'Port Said': [32.05, 30.95, 32.4, 31.3],
+  Ismailia: [31.85, 30.35, 32.65, 30.95], Suez: [32.1, 29.6, 32.7, 30.2],
+}
+export const govFit = (name) => { const b = GOV_AREA[name]; return b ? [[b[0], b[1]], [b[2], b[3]]] : null }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Truck } from '@phosphor-icons/react'
 import FleetMap from '../../ds/FleetMap.jsx'
 import { PageHeader, Search, Seg, Badge, Card, Empty } from '../../ds/index.jsx'
@@ -13,6 +13,11 @@ export default function LiveTracking() {
   const [q, setQ] = useState('')
   const [f, setF] = useState('all')
   const [sel, setSel] = useState(null)
+  // the list draws rows in pages as you scroll, so a fleet of thousands stays quick
+  const PAGE = 60
+  const [limit, setLimit] = useState(PAGE)
+  useEffect(() => { setLimit(PAGE) }, [f, q])
+  const onScroll = (e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight > el.scrollHeight - 300) setLimit((n) => n + PAGE) }
 
   const list = useMemo(() => vehicles.filter((v) => (f === 'all' || v.live.motion === f) && `${v.plate} ${v.make} ${v.model} ${D[v.driverId]?.name || ''}`.toLowerCase().includes(q.toLowerCase())), [vehicles, f, q, D])
   const selV = vehicles.find((v) => v.id === sel)
@@ -31,9 +36,9 @@ export default function LiveTracking() {
                 { value: 'idle', label: `Idle ${counts.idle || 0}` }, { value: 'stopped', label: `Stopped ${counts.stopped || 0}` }, { value: 'offline', label: `Offline ${counts.offline || 0}` },
               ]} />
             </div>
-            <div style={{ overflowY: 'auto', flex: 1 }}>
+            <div style={{ overflowY: 'auto', flex: 1 }} onScroll={onScroll}>
               {list.length === 0 && <Empty icon={Truck} title="No vehicles match">Change the search or status filter.</Empty>}
-              {list.map((v) => {
+              {list.slice(0, limit).map((v) => {
                 const m = MOTION[v.live.motion]
                 const d = D[v.driverId]
                 return (
@@ -52,6 +57,7 @@ export default function LiveTracking() {
                   </button>
                 )
               })}
+              {list.length > limit && <div className="subtle" style={{ padding: '12px 16px', fontSize: 12.5, textAlign: 'center' }}>Showing {limit} of {list.length.toLocaleString()} · scroll for more</div>}
             </div>
           </div>
           <div style={{ position: 'relative', minHeight: 520 }}>
