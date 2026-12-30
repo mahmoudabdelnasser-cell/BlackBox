@@ -17,7 +17,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     {/* Every icon is a Phosphor outline icon */}
     <IconContext.Provider value={{ weight: "regular" }}>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <FleetProvider>
         <ToastProvider>
           <App />

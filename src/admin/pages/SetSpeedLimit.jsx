@@ -109,7 +109,7 @@ export default function SetSpeedLimit() {
   const editing = rules.find((r) => r.id === editId)
 
   const [where, setWhere] = useState(() => {
-    const w = editing?.where || { trucks: navState?.trucks }
+    const w = editing?.where || { trucks: navState?.trucks, road: navState?.road }
     return { type: asList(w.type), cargo: asList(w.cargo), gov: asList(w.gov), road: asList(w.road), trucks: asList(w.trucks) }
   })
   // editing a drawn limit opens its whole line (both ways when it was saved as two limits); the page's truck conditions are its own
@@ -134,7 +134,7 @@ export default function SetSpeedLimit() {
   const [hover, setHover] = useState(null)
   // the end of a line being moved (clicked or dragged): { key, end: 'a' | 'b' }
   const [grabbed, setGrabbed] = useState(null)
-  const [kmh, setKmh] = useState(editing?.kmh ?? 70) // the speed on the first tab
+  const [kmh, setKmh] = useState(editing?.kmh ?? navState?.kmh ?? 70) // the speed on the first tab
   const [tab, setTab] = useState(editing?.where?.stretch ? 'map' : 'area')
   const [done, setDone] = useState(false)
   const [fit] = useState(() => (editing?.where?.stretch ? boundsOf([lines[0].a, lines[0].b]) : CORRIDOR))

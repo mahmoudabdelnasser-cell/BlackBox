@@ -12,6 +12,7 @@ import { SpeedLimitBadge, SpeedLimitModal, limitBlocker } from '../speedLimit.js
 import { GroupLimits, Pick, RoadPick } from '../groupLimit.jsx'
 import { CARGOS, cargoOf, ruleMatches } from '../../data/speedRules.js'
 import { Speeding } from '../speeding.jsx'
+import { LooseRoads } from '../looseRoads.jsx'
 import { useExp } from '../experience.js'
 
 // One row per truck. The operator forces a maximum speed and changes it at any time.
@@ -72,8 +73,10 @@ export default function SpeedLimits() {
       <PageHeader title="Speed limits" actions={<Button variant={applying ? 'secondary' : 'primary'} icon={applying ? X : Speedometer} aria-expanded={applying} aria-controls="speed-rule-panel" onClick={() => v2 ? openPage() : setToggle((n) => n + 1)}>{applying ? 'Close' : 'Apply speed limit'}</Button>} sub="Cap the speed of one truck or a whole group. Trucks slow down gradually, never brake." />
       <div ref={setSlot} className="sl-slot" />
       <div className="sl-top">
+      {/* the right column has its own flow, so the lists on the left never change its heights */}
+      <div className="sl-right">
       <div className="sl-side">
-        <Speeding vehicles={vehicles} onLimit={setEditId} />
+        {v2 ? <LooseRoads vehicles={vehicles} /> : <Speeding vehicles={vehicles} onLimit={setEditId} />}
       </div>
       <div className="card sl-stats">
         <Stat label="Held to a limit" value={held} of={vehicles.length}
@@ -84,6 +87,7 @@ export default function SpeedLimits() {
           parts={[[under, 'Within', 'a']]} total={moving.length} note={`${under} of ${moving.length} moving now`} />
         <Stat label="Vehicles on road" value={onRoad.length} of={vehicles.length} onClick={() => nav('/admin/live')}
           parts={[[onRoad.length - idleOnRoad, 'Moving', 'a'], [idleOnRoad, 'Stopped', 'c']]} total={vehicles.length} />
+      </div>
       </div>
       <div className="sl-group"><GroupLimits slot={slot} toggle={toggle} onOpenChange={setApplying} onEdit={v2 ? openPage : undefined} /></div>
       <div className="sl-main">

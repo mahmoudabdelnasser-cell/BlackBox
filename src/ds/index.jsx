@@ -242,6 +242,35 @@ export function ToastProvider({ children }) {
   )
 }
 
+// ---------- Pagination ----------
+// Always the first and last page and the ones around the current page, in at most seven places, so the bar keeps its
+// width while paging: 1 2 3 4 5 … 58, 1 … 11 12 13 … 58. In a narrow table the numbers give way to "Page 12 of 58".
+function pageSlots(page, pages) {
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
+  if (pages <= 7) return range(0, pages - 1)
+  if (page <= 3) return [...range(0, 4), 'end', pages - 1]
+  if (page >= pages - 4) return [0, 'start', ...range(pages - 5, pages - 1)]
+  return [0, 'start', page - 1, page, page + 1, 'end', pages - 1]
+}
+function Pager({ page, pages, pageSize, total, onPage }) {
+  const n = (x) => x.toLocaleString('en-US')
+  return (
+    <div className="pager-box">
+      <nav className="pager" aria-label="Table pages">
+        <span className="pager-info tnum">Showing {n(page * pageSize + 1)}–{n(Math.min(total, (page + 1) * pageSize))} of {n(total)}</span>
+        <div className="pages">
+          <button type="button" className="pg" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page"><CaretLeft size={14} /></button>
+          {pageSlots(page, pages).map((s) => typeof s === 'string'
+            ? <span key={s} className="pg-gap" aria-hidden="true">…</span>
+            : <button key={s} type="button" className="pg pg-n tnum" aria-label={`Page ${s + 1}`} aria-current={s === page ? 'page' : undefined} onClick={() => onPage(s)}>{n(s + 1)}</button>)}
+          <span className="pg-of tnum">Page {n(page + 1)} of {n(pages)}</span>
+          <button type="button" className="pg" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label="Next page"><CaretRight size={14} /></button>
+        </div>
+      </nav>
+    </div>
+  )
+}
+
 // ---------- Data table ----------
 // columns: { key, header, render(row), sort(row) -> comparable, num, width, hideBelow }
 export function DataTable({ columns, rows, onRowClick, selectable, bulkActions, pageSize = 10, empty, initialSort, rowKey = (r) => r.id, toolbar, dense }) {
@@ -318,16 +347,7 @@ export function DataTable({ columns, rows, onRowClick, selectable, bulkActions, 
         {rows.length === 0 && (empty || <Empty title="No results" >Try a different search or clear the filters.</Empty>)}
       </div>
       {rows.length > pageSize && (
-        <div className="pager">
-          <span className="tnum">Showing {page * pageSize + 1}–{Math.min(sorted.length, (page + 1) * pageSize)} of {sorted.length}</span>
-          <div className="pages">
-            <Button size="sm" variant="ghost" icon={CaretLeft} disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label="Previous page" />
-            {Array.from({ length: pages }, (_, i) => (
-              <Button key={i} size="sm" variant={i === page ? 'secondary' : 'ghost'} onClick={() => setPage(i)} aria-current={i === page ? 'page' : undefined}>{i + 1}</Button>
-            ))}
-            <Button size="sm" variant="ghost" icon={CaretRight} disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)} aria-label="Next page" />
-          </div>
-        </div>
+        <Pager page={page} pages={pages} pageSize={pageSize} total={sorted.length} onPage={setPage} />
       )}
     </div>
   )

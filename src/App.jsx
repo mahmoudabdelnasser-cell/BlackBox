@@ -22,7 +22,7 @@ import Roads from './super/Roads.jsx'
 import DriverApp from './driver/DriverApp.jsx'
 import DesignSystem from './DesignSystem.jsx'
 import SetSpeedLimit from './admin/pages/SetSpeedLimit.jsx'
-import { useExp, setExp } from './admin/experience.js'
+import { useExp, setExp, SITE } from './admin/experience.js'
 import { useFleet } from './data/store.jsx'
 import { useToast } from './ds/index.jsx'
 
@@ -40,14 +40,14 @@ function ReviewBar() {
       <label className="row" style={{ gap: 8 }}>
         <span className="hide-sm">Experience</span>
         <select value={exp === 'ds' ? (v2 ? 'admin2' : 'admin') : exp === 'admin' && v2 ? 'admin2' : exp} onChange={(e) => { const x = e.target.value; setExp(x === 'admin2' ? 'v2' : 'v1'); nav({ admin: '/admin', admin2: '/admin', super: '/config', driver: '/driver' }[x]) }} aria-label="Switch experience">
-          <option value="admin">Operator Dashboard</option>
+          {!SITE && <option value="admin">Operator Dashboard</option>}
           <option value="admin2">Operator Dashboard v2</option>
           <option value="super">Config Console</option>
           <option value="driver">Driver Mobile App</option>
         </select>
       </label>
       <span className="grow" />
-      <NavLink to="/design-system" className={exp === 'ds' ? 'active' : ''}><Swatches size={15} /> <span className="hide-sm">Design system</span></NavLink>
+      {!SITE && <NavLink to="/design-system" className={exp === 'ds' ? 'active' : ''}><Swatches size={15} /> <span className="hide-sm">Design system</span></NavLink>}
       <button className="rb-link" onClick={() => { actions.reset(); toast('Demo data reset', 'All trips, alerts and drivers are back to the starting state.', 'info') }}>
         <ArrowCounterClockwise size={15} /> <span className="hide-sm">Reset demo data</span>
       </button>
@@ -90,7 +90,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/config" replace />} />
         </Route>
         <Route path="/driver" element={<DriverApp />} />
-        <Route path="/design-system" element={<DesignSystem />} />
+        {!SITE && <Route path="/design-system" element={<DesignSystem />} />}
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </>
